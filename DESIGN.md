@@ -1,0 +1,65 @@
+# Kandle v2 — design system
+
+Тёмная тема — единственная. Концепция: **«две свечи»** — два рынка как два источника света в ночной комнате. Золото даёт тёплый свет, крипта — холодный фиолетовый. Всё остальное — чернила и стекло. Яркость отдана одному месту: балансу и кривой капитала на первом экране.
+
+## Tokens
+
+### Color
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#0A0B10` | page |
+| `--s1` | `#101119` | panels, sidebar |
+| `--s2` | `#161722` | raised: hover rows, tiles, inputs at rest |
+| `--s3` | `#1D1E2B` | active / pressed, selected segment |
+| `--line` | `rgba(255,255,255,.07)` | hairlines |
+| `--line2` | `rgba(255,255,255,.12)` | input borders, focus-adjacent |
+| `--tx` | `#ECEBF2` | primary text (15.8:1 on s1) |
+| `--tx2` | `#A6A7BA` | secondary text (7.9:1) |
+| `--tx3` | `#8A8BA0` | tertiary / axis (≥4.8:1 on every surface) |
+| `--cr` | `#8F80FF` | crypto — marks only (validated, dark band) |
+| `--au` | `#C4922B` | gold — marks only (validated, dark band) |
+| `--up` | `#33D6B0` | profit — always with + / ▲ |
+| `--dn` | `#FF6B6B` | loss — always with − / ▼ (CVD ΔE 9.6 vs up) |
+| `--ivory` | `#F3F1EA` | primary button fill |
+| `--warn` | `#F5B544` | limits approaching (icon + label) |
+
+Market colors carry identity only. Text never takes a series color; values sit in text inks beside a colored dot.
+
+### Type
+- **Unbounded** 400–600 — display: balance, page titles, KPI values, wordmark.
+- **Onest** 400–600 — UI, body, tables; `font-variant-numeric: tabular-nums` on all numbers.
+- Scale: 12 / 13 / 14 / 15 / 17 / 20 / 26 / 34 / 56–68.
+- Sentence case everywhere; no tracked capitals, no monospace labels.
+
+### Space, radius, elevation
+- Spacing: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40.
+- Radius by hierarchy: panel 20, tile 14, control 12, input 10, pill 999.
+- Elevation: panels are flat with a hairline and a 1px top inner highlight; shadows only for overlays (drawer, palette, menus, toasts).
+
+### Motion
+- Durations: 140 (hover), 220 (view change), 380 (drawer), 900–1200 (first-load odometer and chart draw).
+- Easing: `cubic-bezier(.2,.8,.2,1)` for entrances, `cubic-bezier(.4,0,.2,1)` for state changes.
+- One orchestrated load moment (odometer + curve draw). Everything else answers an action.
+- `prefers-reduced-motion: reduce` turns all of it off.
+
+## Components
+
+| Component | Variants | States |
+|---|---|---|
+| Sidebar nav item | full, rail (icon + tooltip) | default, hover, current (`aria-current`), focus |
+| Segmented control | market (with dots), side, result | default, hover, pressed (`aria-pressed`) |
+| Period select | native select with calendar icon | default, hover, focus ring |
+| Button | primary (ivory), secondary (s2 + line2), ghost, danger | hover, active (scale .97), focus ring, disabled, loading |
+| Panel | default, hero (no frame) | — |
+| KPI tile | value + caption + micro-visual (sparkline, ring, bar) | count-up on change |
+| Table row | trade | hover, selected (checkbox), flash after import |
+| Pill | side (long/short), tag, market | toggle chips: pressed |
+| Drawer | trade, day, week | open/close (slide 380ms), Esc closes, focus moves in |
+| Toast | info, success, with action (Undo) | enter/leave |
+| Command palette | — | open (⌘K / Ctrl+K), arrow navigation, Enter runs |
+
+## Layout
+- ≥1180px: sidebar 248px + content up to 1720px.
+- Header: one row (title, filters, actions) when the content column is at least 1060px wide, otherwise title and actions on top and filters below.
+- 860–1179px: icon rail 76px.
+- <860px: top bar + bottom tab bar with a central upload button; drawers become bottom sheets.
