@@ -186,6 +186,9 @@ button.acct:hover{border-color:rgba(255,255,255,.2)}
 .acct .s{font-size:13px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px;font-size:12.5px;color:var(--tx2);line-height:1.35;padding-top:10px;border-top:1px solid var(--line)}
 .rec .lnk{font-size:12.5px}
+.boff{margin:12px 2px 0;font-size:13px;color:var(--tx3);line-height:1.45}
+.boff .lnk{font-size:13px;margin-left:4px}
+.f small{font-size:12.5px;font-weight:400;color:var(--tx3);line-height:1.4}
 .eqp{display:flex;flex-direction:column}
 .eqp .hd{align-items:center}
 .eqw{position:relative;padding:0 8px 12px 6px;flex:1;display:flex;flex-direction:column;justify-content:flex-end}
@@ -709,7 +712,7 @@ details.det .fg{margin-top:14px}
      <div class="val" id="balVal"></div>
      <div class="chg"><span class="chip" id="balChip"></span><span class="mute" id="balTxt"></span></div>
      <div class="qs" id="qs"></div>
-     <div class="splitw"><div class="split" id="split" aria-hidden="true"></div><div class="accts" id="accts"></div></div>
+     <div class="splitw"><div class="split" id="split" aria-hidden="true"></div><div class="accts" id="accts"></div><p class="boff" id="balOff" hidden></p></div>
     </div>
     <div class="pn eqp">
      <div class="hd"><div><h2>Кривая капитала</h2><div class="sub" id="eqSub"></div></div><div class="row-b"><div class="lg" id="eqLg"></div><div class="seg sm" id="eqMode" role="group" aria-label="Что показать"><button type="button" data-v="bal">Баланс</button><button type="button" data-v="pnl">P&amp;L</button></div></div></div>
@@ -819,8 +822,9 @@ details.det .fg{margin-top:14px}
      <h2>Счета</h2>
      <p class="sub">С какой суммы вы начинали. Текущий баланс считается сам: старт, плюс пополнения, минус выводы, плюс P&amp;L сделок.</p>
      <div class="fg">
-      <label class="f"><span><span class="dot cr"></span>Крипта, стартовый баланс, $</span><input class="in" id="sCr" type="number" step="any" inputmode="decimal" placeholder="0"></label>
-      <label class="f"><span><span class="dot au"></span>Золото, стартовый баланс, $</span><input class="in" id="sAu" type="number" step="any" inputmode="decimal" placeholder="0"></label>
+      <label class="f"><span><span class="dot cr"></span>Крипта, стартовый баланс, $</span><input class="in" id="sCr" type="number" step="any" placeholder="0"></label>
+      <label class="f"><span><span class="dot au"></span>Золото, стартовый баланс, $</span><input class="in" id="sAu" type="number" step="any" placeholder="0"></label>
+      <label class="f"><span>Начальный баланс вне статистики, $</span><input class="in" id="sAll" type="number" step="any" placeholder="0" aria-describedby="sAllH"><small id="sAllH">Прибавляется только к общему балансу. В P&amp;L, проценты и сверку со скринами не входит.</small></label>
      </div>
      <div><button class="btn pri" id="sSave" type="button">Сохранить балансы</button></div>
     </div>
@@ -830,7 +834,7 @@ details.det .fg{margin-top:14px}
      <div class="fg">
       <label class="f">Счёт<select class="in" id="flM"><option value="crypto">Крипта</option><option value="gold">Золото</option></select></label>
       <label class="f">Дата<input class="in" id="flD" type="date"></label>
-      <label class="f">Сумма, $ (вывод с минусом)<input class="in" id="flA" type="number" step="any" inputmode="decimal" placeholder="1000 или −500"></label>
+      <label class="f">Сумма, $ (вывод с минусом)<input class="in" id="flA" type="number" step="any" placeholder="1000 или −500"></label>
       <label class="f">Комментарий<input class="in" id="flN" type="text" placeholder="Необязательно"></label>
      </div>
      <div><button class="btn" id="flAdd" type="button">Добавить движение</button></div>
@@ -983,13 +987,13 @@ function logo(){const n=++LOGO_N;return `<svg viewBox="0 0 40 40" aria-hidden="t
 
 /* ================= store ================= */
 const KINDS=['trades','days','flows','snaps','reviews','shots'];
-const DEF=()=>({startCrypto:0,startGold:0,goals:{month:0,week:0,dayLoss:0,maxTrades:0},rules:[]});
+const DEF=()=>({startCrypto:0,startGold:0,startAll:0,goals:{month:0,week:0,dayLoss:0,maxTrades:0},rules:[]});
 const norm=o=>{const d=DEF();o=o||{};return {...d,...o,goals:{...d.goals,...(o.goals||{})},rules:Array.isArray(o.rules)?o.rules.filter(r=>r&&r.id&&r.text):[]}};
 const S={mode:'local',demo:false,settings:DEF(),cloud:{},cloudSet:null,root:null,setDoc:null,assets:null,localDump:null};
 KINDS.forEach(k=>{S[k]=new Map();S.cloud[k]=new Map()});
 let VER=0;const bump=()=>{VER++};
 const LKEY='kandle.v1';
-function loadLocal(){KINDS.forEach(k=>S[k]=new Map());S.settings=DEF();try{const j=JSON.parse(localStorage.getItem(LKEY)||'null');if(!j){bump();return false}KINDS.forEach(k=>{S[k]=new Map((Array.isArray(j[k])?j[k]:[]).filter(o=>o&&o.id).map(o=>[o.id,o]))});S.settings=norm(j.settings);bump();return KINDS.some(k=>S[k].size)||!!(j.settings&&(j.settings.startCrypto||j.settings.startGold))}catch(e){bump();return false}}
+function loadLocal(){KINDS.forEach(k=>S[k]=new Map());S.settings=DEF();try{const j=JSON.parse(localStorage.getItem(LKEY)||'null');if(!j){bump();return false}KINDS.forEach(k=>{S[k]=new Map((Array.isArray(j[k])?j[k]:[]).filter(o=>o&&o.id).map(o=>[o.id,o]))});S.settings=norm(j.settings);bump();return KINDS.some(k=>S[k].size)||!!(j.settings&&(j.settings.startCrypto||j.settings.startGold||j.settings.startAll))}catch(e){bump();return false}}
 let saveT;
 function saveLocal(){if(S.mode!=='local'||S.demo)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LKEY,JSON.stringify(dump()))}catch(e){toast('Браузер не дал сохранить данные. Скачайте резервную копию в настройках.',true)}},120)}
 function dump(){const o={app:'kandle',v:2,exported:lts(new Date()),settings:S.settings};KINDS.forEach(k=>o[k]=[...S[k].values()]);return o}
@@ -1085,16 +1089,18 @@ function stats(ts){
 function balanceAt(m,until){let b=m==='crypto'?+S.settings.startCrypto||0:+S.settings.startGold||0;
  for(const f of S.flows.values())if(f.market===m&&(!until||parseL(f.date)<until))b+=+f.amount||0;
  for(const t of S.trades.values())if(t.market===m&&tc(t)&&(!until||tc(t)<until))b+=+t.pnl||0;return b}
-const balNow=(m=F.market)=>m==='all'?balanceAt('crypto')+balanceAt('gold'):balanceAt(m);
+/* the general starting balance (startAll) moves only the total: it stays out of P&L, return % and screenshot checks */
+const startAll=()=>+S.settings.startAll||0;
+const balNow=(m=F.market)=>m==='all'?balanceAt('crypto')+balanceAt('gold')+startAll():balanceAt(m);
 const balAt=(d,m=F.market)=>m==='all'?balanceAt('crypto',d)+balanceAt('gold',d):balanceAt(m,d);
 function lastSnap(m){let s=null;for(const x of S.snaps.values())if(x.market===m&&(!s||String(x.date)>String(s.date)))s=x;return s}
 let memoEv={v:-1,e:[]};
 function events(){if(memoEv.v===VER)return memoEv.e;const e=[];for(const t of S.trades.values()){const d=tc(t);if(d&&(t.market==='crypto'||t.market==='gold'))e.push([+d,t.market,+t.pnl||0,0])}for(const f of S.flows.values()){const d=parseL(f.date);if(d&&(f.market==='crypto'||f.market==='gold'))e.push([+d,f.market,+f.amount||0,1,f])}e.sort((a,b)=>a[0]-b[0]);memoEv={v:VER,e};return e}
 function series([a,b],N){const E=events(),now=Date.now();const B=Math.min(b?+b:now,now);let A=a?+a:(E.length?E[0][0]-432e5:+addD(today(),-30));if(B-A<36e5)A=B-36e5;
- const bal={crypto:+S.settings.startCrypto||0,gold:+S.settings.startGold||0},cum={crypto:0,gold:0};let i=0;while(i<E.length&&E[i][0]<=A){bal[E[i][1]]+=E[i][2];i++}
+ const bal={crypto:+S.settings.startCrypto||0,gold:+S.settings.startGold||0},cum={crypto:0,gold:0},off=startAll();let i=0;while(i<E.length&&E[i][0]<=A){bal[E[i][1]]+=E[i][2];i++}
  const o={n:N,A,B,t:[],bal:{crypto:[],gold:[],all:[]},pnl:{crypto:[],gold:[],all:[]},flows:[]};
  for(let k=0;k<N;k++){const t=A+(B-A)*k/(N-1);while(i<E.length&&E[i][0]<=t){const e=E[i];bal[e[1]]+=e[2];if(e[3])o.flows.push({t:e[0],k,f:e[4]});else cum[e[1]]+=e[2];i++}
-  o.t.push(t);o.bal.crypto.push(bal.crypto);o.bal.gold.push(bal.gold);o.bal.all.push(bal.crypto+bal.gold);o.pnl.crypto.push(cum.crypto);o.pnl.gold.push(cum.gold);o.pnl.all.push(cum.crypto+cum.gold)}
+  o.t.push(t);o.bal.crypto.push(bal.crypto);o.bal.gold.push(bal.gold);o.bal.all.push(bal.crypto+bal.gold+off);o.pnl.crypto.push(cum.crypto);o.pnl.gold.push(cum.gold);o.pnl.all.push(cum.crypto+cum.gold)}
  return o}
 const SESS=[['asia','Азия',0,7],['london','Лондон',7,12],['ny','Нью‑Йорк',12,20],['late','Вечер',20,24]];
 const sessOf=t=>{const d=parseL(t.openedAt)||tc(t);const h=d.getUTCHours();return (SESS.find(s=>h>=s[2]&&h<s[3])||SESS[0])[0]};
@@ -1298,6 +1304,7 @@ function renderOverview(){
  if(sp.children.length!==2)sp.innerHTML='<i style="background:var(--cr);flex-grow:0"></i><i style="background:var(--au);flex-grow:0"></i>';
  requestAnimationFrame(()=>{sp.children[0].style.flexGrow=cb||(!cb&&!gb?1:0);sp.children[1].style.flexGrow=gb||(!cb&&!gb?1:0);sp.title=`Крипта ${pct(cb/((cb+gb)||1),0)}, золото ${pct(gb/((cb+gb)||1),0)}`});
  $('accts').innerHTML=['crypto','gold'].map(acctHTML).join('');
+ const off=startAll(),bo=$('balOff');bo.hidden=!off;if(off)bo.innerHTML=`Начальный баланс ${money(off,false)} входит только в общий баланс, в статистику он не попадает. <a class="lnk" href="#settings">Изменить</a>`;
  {const t0=today(),mt=byMarket(allTrades()),from=a=>sumP(mt.filter(t=>tc(t)>=a)),q=[['Сегодня',from(t0)],['Эта неделя',from(monday(t0))],[cap(MON[t0.getMonth()]),from(new Date(t0.getFullYear(),t0.getMonth(),1))]];
   $('qs').innerHTML=q.map(x=>`<div>${x[0]}<b class="${cls(x[1])}">${x[1]?smoney(x[1],false):'$0'}</b></div>`).join('')}
  renderKpis(ts,st,A,B);renderToday();drawEq();drawWeeks();renderRecent();renderSyms(ts);renderCoach();
@@ -1327,7 +1334,7 @@ function drawEq(){const svg=$('eq');if(!svg.querySelector('.eg'))eqBuild();const
  let g='';tk.t.forEach(v=>{const y=Y(v).toFixed(1);g+=`<line class="${Math.abs(v)<1e-9&&EQ.mode==='pnl'?'zl':'gl'}" x1="${L}" x2="${W-R+6}" y1="${y}" y2="${y}"/>`;if(!PRIV)g+=`<text x="${L-10}" y="${(+y+4).toFixed(1)}" text-anchor="end">${esc(lab(v))}</text>`});
  const span=s.B-s.A;const nx=isMob()?3:5;for(let i=0;i<nx;i++){const k=Math.round((N-1)*(i+.5)/nx);const d=new Date(s.t[k]);const t=span<=2.5*864e5?ftime(d):span>400*864e5?MONS[d.getMonth()]+' '+d.getFullYear():fdate(d);g+=`<text x="${X(k).toFixed(1)}" y="${H-8}" text-anchor="middle">${t}</text>`}
  svg.querySelector('.eg').innerHTML=g;
- const has=events().length||(+S.settings.startCrypto)||(+S.settings.startGold);svg.querySelector('.emt').setAttribute('opacity',has?0:1);svg.querySelector('.emt').setAttribute('x',W/2);svg.querySelector('.emt').setAttribute('y',H/2);
+ const has=events().length||(+S.settings.startCrypto)||(+S.settings.startGold)||startAll();svg.querySelector('.emt').setAttribute('opacity',has?0:1);svg.querySelector('.emt').setAttribute('x',W/2);svg.querySelector('.emt').setAttribute('y',H/2);
  const pth=a=>'M'+a.map((v,k)=>X(k).toFixed(1)+' '+Y(v).toFixed(1)).join('L');
  ['all','crypto','gold'].forEach(k=>{const p=svg.querySelector(`.ln[data-s="${k}"]`);const d=pth(src[k]);p.setAttribute('d',d);p.style.d=`path("${d}")`;p.style.opacity=has&&vis.includes(k)?1:0;p.classList.toggle('main',k===main);p.style.stroke=SC[k]});
  const yb=EQ.mode==='pnl'?Y(0):H-Bm;const ad=pth(src[main])+`L${X(N-1).toFixed(1)} ${yb.toFixed(1)}L${X(0).toFixed(1)} ${yb.toFixed(1)}Z`;const ar_=svg.querySelector('.area');ar_.setAttribute('d',ad);ar_.style.d=`path("${ad}")`;ar_.style.opacity=has?1:0;
@@ -1507,7 +1514,7 @@ function allTags(){const c=new Map();for(const t of S.trades.values())for(const 
 function allSetups(){const c=new Map();for(const t of S.trades.values())if(t.setup)c.set(t.setup,(c.get(t.setup)||0)+1);return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function shotURL(id){const s=id&&S.shots.get(id);if(!s)return null;if(s.assetId)return '/_blob/'+s.assetId;return LURL.get(id)||null}
 function tradeForm(T){const dt=v=>v?String(v).slice(0,16):'';const v=x=>x==null?'':esc(x);const syms=[...new Set(allTrades().map(t=>t.symbol).filter(Boolean))];
- return `<div class="fg" id="tf"><label class="f">Рынок<select class="in" name="market"><option value="crypto"${T.market!=='gold'?' selected':''}>Крипта</option><option value="gold"${T.market==='gold'?' selected':''}>Золото</option></select></label><label class="f">Инструмент<input class="in" name="symbol" value="${v(T.symbol)}" list="dlSyms" placeholder="BTCUSDT" autocapitalize="characters" spellcheck="false"></label><label class="f">Сторона<select class="in" name="side"><option value="long"${T.side!=='short'?' selected':''}>Лонг</option><option value="short"${T.side==='short'?' selected':''}>Шорт</option></select></label><label class="f">Плечо<input class="in" name="leverage" type="number" step="any" inputmode="decimal" value="${v(T.leverage)}" placeholder="Например, 10"></label><label class="f">Открыта<input class="in" name="openedAt" type="datetime-local" value="${dt(T.openedAt)}"></label><label class="f">Закрыта<input class="in" name="closedAt" type="datetime-local" value="${dt(T.closedAt)}"></label><label class="f">Цена входа<input class="in" name="entry" type="number" step="any" inputmode="decimal" value="${v(T.entry)}"></label><label class="f">Цена выхода<input class="in" name="exit" type="number" step="any" inputmode="decimal" value="${v(T.exit)}"></label><label class="f">Количество, для золота в лотах<input class="in" name="qty" type="number" step="any" inputmode="decimal" value="${v(T.qty)}"></label><label class="f">Объём, $<input class="in" name="volume" type="number" step="any" inputmode="decimal" value="${v(T.volume)}" placeholder="Посчитаем по цене и количеству"></label><label class="f">Комиссия, $<input class="in" name="fee" type="number" step="any" inputmode="decimal" value="${v(T.fee)}"></label><label class="f">P&amp;L, $<input class="in" name="pnl" type="number" step="any" inputmode="decimal" value="${v(T.pnl)}" placeholder="Посчитаем по ценам"></label></div><datalist id="dlSyms">${syms.map(s=>`<option value="${esc(s)}">`).join('')}</datalist><p class="sub" id="tfErr" role="alert" style="color:var(--dn);margin-top:10px"></p>`}
+ return `<div class="fg" id="tf"><label class="f">Рынок<select class="in" name="market"><option value="crypto"${T.market!=='gold'?' selected':''}>Крипта</option><option value="gold"${T.market==='gold'?' selected':''}>Золото</option></select></label><label class="f">Инструмент<input class="in" name="symbol" value="${v(T.symbol)}" list="dlSyms" placeholder="BTCUSDT" autocapitalize="characters" spellcheck="false"></label><label class="f">Сторона<select class="in" name="side"><option value="long"${T.side!=='short'?' selected':''}>Лонг</option><option value="short"${T.side==='short'?' selected':''}>Шорт</option></select></label><label class="f">Плечо<input class="in" name="leverage" type="number" step="any" inputmode="decimal" value="${v(T.leverage)}" placeholder="Например, 10"></label><label class="f">Открыта<input class="in" name="openedAt" type="datetime-local" value="${dt(T.openedAt)}"></label><label class="f">Закрыта<input class="in" name="closedAt" type="datetime-local" value="${dt(T.closedAt)}"></label><label class="f">Цена входа<input class="in" name="entry" type="number" step="any" inputmode="decimal" value="${v(T.entry)}"></label><label class="f">Цена выхода<input class="in" name="exit" type="number" step="any" inputmode="decimal" value="${v(T.exit)}"></label><label class="f">Количество, для золота в лотах<input class="in" name="qty" type="number" step="any" inputmode="decimal" value="${v(T.qty)}"></label><label class="f">Объём, $<input class="in" name="volume" type="number" step="any" inputmode="decimal" value="${v(T.volume)}" placeholder="Посчитаем по цене и количеству"></label><label class="f">Комиссия, $<input class="in" name="fee" type="number" step="any" inputmode="decimal" value="${v(T.fee)}"></label><label class="f">P&amp;L, $<input class="in" name="pnl" type="number" step="any" value="${v(T.pnl)}" placeholder="Посчитаем по ценам"></label></div><datalist id="dlSyms">${syms.map(s=>`<option value="${esc(s)}">`).join('')}</datalist><p class="sub" id="tfErr" role="alert" style="color:var(--dn);margin-top:10px"></p>`}
 function readForm(root,T){const g=n=>{const el=root.querySelector(`[name="${n}"]`);return el?el.value:''};T.market=g('market')==='gold'?'gold':'crypto';T.symbol=g('symbol').trim().toUpperCase().replace(/[\s/:_-]/g,'');T.side=g('side')==='short'?'short':'long';T.leverage=num(g('leverage'));T.openedAt=g('openedAt')||null;T.closedAt=g('closedAt')||null;T.entry=num(g('entry'));T.exit=num(g('exit'));T.qty=num(g('qty'));T.volume=num(g('volume'));T.fee=num(g('fee'));const p=num(g('pnl'));const mult=T.market==='gold'?100:1;
  if(T.volume==null&&T.qty!=null&&T.entry!=null)T.volume=+(T.qty*mult*T.entry).toFixed(2);
  if(p==null&&T.qty!=null&&T.entry!=null&&T.exit!=null)T.pnl=+((T.exit-T.entry)*(T.side==='short'?-1:1)*T.qty*mult-(T.fee||0)).toFixed(2);else T.pnl=p;
@@ -1905,7 +1912,7 @@ function renderReview(){const el=$('review');const its=IMP.items.filter(x=>x.sta
  const dups=rows.filter(r=>r.dup||r.bdup).length,miss=rows.filter(r=>r.t.pnl==null).length;const c=saveCount();
  const opt=(r,f,v,l)=>`<option value="${v}"${r.t[f]===v?' selected':''}>${l}</option>`;
  const sel=(r,f)=>`<select class="in" data-r="${r.id}" data-f="${f}" aria-label="${f==='market'?'Рынок':'Сторона'}">${f==='market'?opt(r,f,'crypto','Крипта')+opt(r,f,'gold','Золото'):opt(r,f,'long','Лонг')+opt(r,f,'short','Шорт')}</select>`;
- const inp=(r,f,type,lab,ph)=>`<input class="in${f==='pnl'&&r.t.pnl==null?' miss':''}" data-r="${r.id}" data-f="${f}" type="${type}"${type==='number'?' step="any" inputmode="decimal"':''} value="${esc(r.t[f]==null?'':String(r.t[f]))}" aria-label="${lab}"${ph?` placeholder="${ph}"`:''}>`;
+ const inp=(r,f,type,lab,ph)=>`<input class="in${f==='pnl'&&r.t.pnl==null?' miss':''}" data-r="${r.id}" data-f="${f}" type="${type}"${type==='number'?' step="any"'+(f==='pnl'?'':' inputmode="decimal"'):''} value="${esc(r.t[f]==null?'':String(r.t[f]))}" aria-label="${lab}"${ph?` placeholder="${ph}"`:''}>`;
  const flag=r=>r.dup?'<span class="tag">уже в дневнике</span>':r.bdup?'<span class="tag">повтор</span>':r.est?'<span class="tag" data-tip="Время не найдено на скрине\nПоставлено время, когда сделан скрин">время скрина</span>':'';
  const ck=r=>`<input type="checkbox" class="ck" data-r="${r.id}" data-f="on"${r.on?' checked':''} aria-label="Сохранить сделку ${esc(r.t.symbol)}">`;
  const snaps=its.filter(x=>x.snap).map(x=>{const s=x.snap;const d=parseL(s.date);const pend=rows.filter(r=>r.on&&r.t.pnl!=null&&r.t.market===s.market&&(!d||!tc(r.t)||tc(r.t)<=d)).reduce((a,r)=>a+r.t.pnl,0);const calc=balanceAt(s.market,d?new Date(+d+6e4):null)+pend;const diff=s.balance-calc;
@@ -1960,7 +1967,7 @@ $('libP').addEventListener('click',e=>{if(e.target.closest('#libAll')){LIB.all=!
  addEventListener('paste',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;const fs=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addFiles(fs)}})})();
 /* ================= цели и правила ================= */
 const RSUG=['Стоп‑лосс в каждой сделке','Не больше {n} сделок в день','После двух убытков подряд — перерыв','Риск не больше 1% на сделку','Только сделки из плана на день','Не переносить стоп дальше от цены','Не входить в первые 15 минут после новостей'];
-function fillNum(id,v){const el=$(id);if(document.activeElement===el)return;el.value=+v>0?String(+v):''}
+function fillNum(id,v){const el=$(id);if(document.activeElement===el)return;el.value=+v?String(+v):''}
 const posNum=id=>{const n=parseFloat(String($(id).value).replace(',','.'));return isFinite(n)&&n>0?n:0};
 /* двойное нажатие для удаления: первое взводит кнопку, второе удаляет */
 function arm(b,label='Нажмите ещё раз, чтобы удалить'){if(b.classList.contains('arm'))return true;
@@ -1996,7 +2003,7 @@ $('gSave').onclick=()=>{updSettings(s=>{s.goals={month:posNum('gMonth'),week:pos
 
 /* ================= настройки ================= */
 function renderSettings(){
- const st=S.settings;fillNum('sCr',st.startCrypto);fillNum('sAu',st.startGold);
+ const st=S.settings;fillNum('sCr',st.startCrypto);fillNum('sAu',st.startGold);fillNum('sAll',st.startAll);
  if(!$('flD').value)$('flD').value=ymd(today());
  const fl=[...S.flows.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  $('flows').innerHTML=fl.length?fl.map(f=>{const d=parseL(f.date),a=+f.amount||0;const what=(MK[f.market]||'')+', '+(d?fdate(d):'—');
@@ -2013,7 +2020,7 @@ function renderKey(){let st;
   $('keyDel').hidden=!k;$('keySave').textContent=k?'Заменить ключ':'Сохранить ключ';
   st=k?['ok','Скрины разбирает '+modelName()+' по вашему ключу']:['w','Ключа нет, поэтому скрины распознаются без ИИ и приблизительно']}
  const el=$('aiSt');el.className='aist '+st[0];el.innerHTML=`<i aria-hidden="true"></i><span>${esc(st[1])}</span>`}
-$('sSave').onclick=()=>{const v=id=>{const n=parseFloat(String($(id).value).replace(',','.'));return isFinite(n)?n:0};updSettings(s=>{s.startCrypto=v('sCr');s.startGold=v('sAu')});toast('Стартовые балансы сохранены')};
+$('sSave').onclick=()=>{const v=id=>{const n=parseFloat(String($(id).value).replace(',','.'));return isFinite(n)?n:0};updSettings(s=>{s.startCrypto=v('sCr');s.startGold=v('sAu');s.startAll=v('sAll')});toast('Балансы сохранены')};
 ['sCr','sAu'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('sSave').click()}}));
 $('flAdd').onclick=()=>{const a=parseFloat(String($('flA').value).replace(',','.'));if(!isFinite(a)||!a){toast('Введите сумму: пополнение как 1000, вывод с минусом, как -500',true);$('flA').focus();return}
  put('flows',{id:uid(),market:$('flM').value,date:$('flD').value||ymd(today()),amount:+a.toFixed(2),note:$('flN').value.trim().slice(0,80)});$('flA').value='';$('flN').value='';toast(a>0?'Пополнение добавлено':'Вывод добавлен')};
