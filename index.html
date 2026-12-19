@@ -159,12 +159,14 @@ label.f>span{display:flex;align-items:center;gap:7px}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px;margin-bottom:20px}
 .bal{display:flex;flex-direction:column;padding:16px 4px 0}
 .bal .lbl{color:var(--tx2);font-size:14.5px;display:flex;gap:10px;align-items:center}
-.val{font:500 clamp(36px,3.7vw,60px)/1.08 var(--fd);letter-spacing:-.04em;margin:14px 0 18px;white-space:nowrap;display:flex;align-items:flex-start}
-.od{display:inline-flex;justify-content:center;height:1.08em;overflow:hidden;transition:width 1.1s var(--e)}
-.odc{flex:none;display:flex;flex-direction:column;align-items:center;transition:transform 1.1s var(--e)}
+.val{font:500 clamp(36px,3.7vw,60px)/1.08 var(--fd);letter-spacing:-.04em;margin:14px 0 18px;white-space:nowrap;display:flex;align-items:baseline}
+.od{display:inline-flex;justify-content:center;height:1.08em}
+.roll .od{clip-path:inset(0 -.06em);transition:width 1.1s var(--e)}
+.odc{flex:none;display:flex;flex-direction:column;align-items:center;position:relative}
+.odc.go{transition:top 1.1s var(--e)}
 .odc span{display:block;height:1.08em;line-height:1.08em}
 .os{display:inline-block;height:1.08em;line-height:1.08em;white-space:pre}
-.cn{display:inline-flex;font-size:.46em;color:var(--tx2);margin:.98em 0 0 .08em;letter-spacing:-.02em}
+.cn{display:inline-flex;align-items:baseline;font-size:.46em;color:var(--tx2);margin-left:.08em;letter-spacing:-.02em}
 .chg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
 .qs{display:flex;gap:30px;margin-top:26px;flex-wrap:wrap}
 .qs div{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--tx3)}
@@ -558,7 +560,7 @@ details.det .fg{margin-top:14px}
 
 /* ---------- responsive ---------- */
 /* ---------- odometer, rows, tags ---------- */
-.odw{display:inline-flex;align-items:flex-start}
+.odw{display:inline-flex;align-items:baseline}
 #eq,#wk{touch-action:pan-y}
 #wk .wkh{outline:none}#wk .wkh:focus-visible{stroke:rgba(243,241,234,.8);stroke-width:1.5;fill:rgba(243,241,234,.04)}
 #wkP{display:flex;flex-direction:column}
@@ -1209,7 +1211,7 @@ $('palR').addEventListener('click',e=>{const b=e.target.closest('.pi');if(b)runP
 $('palR').addEventListener('pointermove',e=>{const b=e.target.closest('.pi');if(b&&+b.dataset.i!==PAL.sel){PAL.sel=+b.dataset.i;palMark()}});
 $('pal').addEventListener('mousedown',e=>{if(e.target===$('pal'))closePal()});
 $('palA').onclick=$('palB').onclick=()=>openPal();
-if(document.fonts){document.fonts.ready.then(()=>odoFit(true));document.fonts.addEventListener('loadingdone',()=>odoFit(true))}
+if(document.fonts)document.fonts.addEventListener('loadingdone',odoRefit);
 $('skip').addEventListener('click',e=>{e.preventDefault();const h=$('pTitle');h.focus();h.scrollIntoView({block:'nearest'})});
 $('palIc').insertAdjacentHTML('afterbegin',I('search',20));
 
@@ -1254,20 +1256,34 @@ function setText(el,txt){if(!el)return;if(el.textContent!==txt){el.textContent=t
 document.addEventListener('click',e=>{const t=e.target.closest('[data-trade]');if(t){const td=e.target.closest('td');if(td&&td.querySelector('.ck'))return;openTrade(t.dataset.trade);return}const d=e.target.closest('[data-day]');if(d){openDay(d.dataset.day);return}const w=e.target.closest('[data-week]');if(w){openWeek(w.dataset.week)}});
 
 /* ================= overview ================= */
-const ODO={last:''};
-const odoHTML=s=>[...s].map(c=>/\d/.test(c)?`<span class="od"><span class="odc">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<span>${d}</span>`).join('')}</span></span>`:`<span class="os">${esc(c)}</span>`).join('');
+const ODO={last:'',t:0};
+const ODS=[0,1,2,3,4,5,6,7,8,9].map(d=>`<span>${d}</span>`).join('');
+const odoHTML=s=>[...s].map(c=>/\d/.test(c)?`<span class="od" data-d="${c}"><span class="odc"><span>${c}</span></span></span>`:`<span class="os">${esc(c)}</span>`).join('');
+/* The balance rests as plain digits, so they share one baseline and take their real widths whatever font has loaded.
+   A digit turns into a 0–9 strip only while it rolls to its new value, then settles back. */
 function setBalance(v){const el=$('balVal');const s=money(v);
- if(PRIV){el.innerHTML=`<span class="odw">${esc(s)}</span>`;ODO.last='';return}
- if(s===ODO.last)return;
+ if(PRIV){odoStop();el.innerHTML=`<span class="odw">${esc(s)}</span>`;ODO.last='';return}
+ if(s===ODO.last&&el.querySelector('.od'))return;
+ odoStop();
  const m=s.match(/^(.*?)(,\d\d)$/);const ip=m?m[1]:s,cp=m?m[2]:'';const shape=x=>x.replace(/\d/g,'0');
- if(!ODO.last||shape(ODO.last)!==shape(s)||!el.querySelector('.odw'))el.innerHTML=`<span class="sr"></span><span class="odw" aria-hidden="true">${odoHTML(ip)}<span class="cn">${odoHTML(cp)}</span></span>`;
- el.querySelector('.sr').textContent=s;
- const ds=(ip+cp).replace(/\D/g,'');const cs=qa('.odc',el);void el.offsetWidth;
- requestAnimationFrame(()=>{cs.forEach((c,i)=>{const d=+ds[i]||0;c.style.transform=`translateY(${-d*1.08}em)`;c.parentNode.dataset.d=d});odoFit()});ODO.last=s}
-/* each digit column takes the width of the digit it shows; measured again once web fonts arrive, since they change every glyph */
-function odoFit(instant){const el=$('balVal');if(!el)return;const ods=qa('.od',el);if(!ods.length)return;
- ods.forEach(od=>{const c=od.firstElementChild,k=c&&c.children[+od.dataset.d||0];const w=k?k.getBoundingClientRect().width:0,fs=parseFloat(getComputedStyle(od).fontSize)||16;if(!w)return;if(instant)od.style.transition='none';od.style.width=(w/fs).toFixed(3)+'em'});
- if(instant){void el.offsetWidth;ods.forEach(od=>{od.style.transition=''})}}
+ if(!ODO.last||shape(ODO.last)!==shape(s)||!el.querySelector('.od'))el.innerHTML=`<span class="sr"></span><span class="odw" aria-hidden="true">${odoHTML(shape(ip))}<span class="cn">${odoHTML(shape(cp))}</span></span>`;
+ el.querySelector('.sr').textContent=s;ODO.last=s;
+ const ds=(ip+cp).replace(/\D/g,'');const todo=qa('.od',el).map((od,i)=>[od,+od.dataset.d||0,+ds[i]||0]).filter(x=>x[1]!==x[2]);
+ if(!todo.length)return;
+ if(RM||!el.getClientRects().length){todo.forEach(([od,,d])=>odRest(od,d));return}
+ const wd=e=>e.getBoundingClientRect().width+'px';
+ /* the strip moves by layout offsets (top, not a GPU transform), so its last frame is pixel-identical to the resting digit */
+ const y=(c,d)=>c.children[d].getBoundingClientRect().top-c.getBoundingClientRect().top;
+ todo.forEach(([od])=>{od.style.width=wd(od);od.firstElementChild.innerHTML=ODS});
+ el.classList.add('roll');
+ todo.forEach(([od,a])=>{const c=od.firstElementChild;c.style.top=-y(c,a)+'px'});
+ void el.offsetWidth;
+ todo.forEach(([od,,d])=>{const c=od.firstElementChild;od.dataset.d=d;c.classList.add('go');c.style.top=-y(c,d)+'px';od.style.width=wd(c.children[d])});
+ ODO.t=setTimeout(odoStop,1150)}
+function odRest(od,d){od.dataset.d=d;od.style.width='';const c=od.firstElementChild;c.className='odc';c.style.top='';c.innerHTML=`<span>${d}</span>`}
+function odoStop(){clearTimeout(ODO.t);ODO.t=0;const el=$('balVal');if(!el||!el.classList.contains('roll'))return;el.classList.remove('roll');qa('.od',el).forEach(od=>odRest(od,+od.dataset.d||0))}
+/* a web font that lands mid-roll changes every glyph width: retarget the rolling columns */
+function odoRefit(){const el=$('balVal');if(!el||!el.classList.contains('roll'))return;qa('.od',el).forEach(od=>{const c=od.firstElementChild;if(c.children.length>1)od.style.width=c.children[+od.dataset.d||0].getBoundingClientRect().width+'px'})}
 
 function renderOverview(){
  const [A,B]=periodRange();const ts=filtered();const st=stats(ts);

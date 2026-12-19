@@ -57,6 +57,9 @@ Market colors carry identity only. Text never takes a series color; values sit i
 | Drawer | trade, day, week | open/close (slide 380ms), Esc closes, focus moves in |
 | Toast | info, success, with action (Undo) | enter/leave |
 | Command palette | — | open (⌘K / Ctrl+K), arrow navigation, Enter runs |
+| Balance odometer | crypto, gold, all | rest: plain digits; roll: a changed digit becomes a 0–9 strip for 1.1s |
+
+Balance odometer rules: at rest every digit is plain text, so all digits share one baseline and take their real width whatever font has loaded. The cents sit on the main baseline (`align-items: baseline`), never on a hand-tuned margin. A rolling strip moves by `top`, not `transform`, so its last frame is pixel-identical to the resting digit at any screen scale.
 
 ## Layout
 - ≥1180px: sidebar 248px + content up to 1720px.
