@@ -1209,6 +1209,7 @@ $('palR').addEventListener('click',e=>{const b=e.target.closest('.pi');if(b)runP
 $('palR').addEventListener('pointermove',e=>{const b=e.target.closest('.pi');if(b&&+b.dataset.i!==PAL.sel){PAL.sel=+b.dataset.i;palMark()}});
 $('pal').addEventListener('mousedown',e=>{if(e.target===$('pal'))closePal()});
 $('palA').onclick=$('palB').onclick=()=>openPal();
+if(document.fonts){document.fonts.ready.then(()=>odoFit(true));document.fonts.addEventListener('loadingdone',()=>odoFit(true))}
 $('skip').addEventListener('click',e=>{e.preventDefault();const h=$('pTitle');h.focus();h.scrollIntoView({block:'nearest'})});
 $('palIc').insertAdjacentHTML('afterbegin',I('search',20));
 
@@ -1262,7 +1263,11 @@ function setBalance(v){const el=$('balVal');const s=money(v);
  if(!ODO.last||shape(ODO.last)!==shape(s)||!el.querySelector('.odw'))el.innerHTML=`<span class="sr"></span><span class="odw" aria-hidden="true">${odoHTML(ip)}<span class="cn">${odoHTML(cp)}</span></span>`;
  el.querySelector('.sr').textContent=s;
  const ds=(ip+cp).replace(/\D/g,'');const cs=qa('.odc',el);void el.offsetWidth;
- requestAnimationFrame(()=>cs.forEach((c,i)=>{const d=+ds[i]||0,od=c.parentNode,k=c.children[d];c.style.transform=`translateY(${-d*1.08}em)`;const w=k?k.getBoundingClientRect().width:0,fs=parseFloat(getComputedStyle(od).fontSize)||16;if(w)od.style.width=(w/fs).toFixed(3)+'em'}));ODO.last=s}
+ requestAnimationFrame(()=>{cs.forEach((c,i)=>{const d=+ds[i]||0;c.style.transform=`translateY(${-d*1.08}em)`;c.parentNode.dataset.d=d});odoFit()});ODO.last=s}
+/* each digit column takes the width of the digit it shows; measured again once web fonts arrive, since they change every glyph */
+function odoFit(instant){const el=$('balVal');if(!el)return;const ods=qa('.od',el);if(!ods.length)return;
+ ods.forEach(od=>{const c=od.firstElementChild,k=c&&c.children[+od.dataset.d||0];const w=k?k.getBoundingClientRect().width:0,fs=parseFloat(getComputedStyle(od).fontSize)||16;if(!w)return;if(instant)od.style.transition='none';od.style.width=(w/fs).toFixed(3)+'em'});
+ if(instant){void el.offsetWidth;ods.forEach(od=>{od.style.transition=''})}}
 
 function renderOverview(){
  const [A,B]=periodRange();const ts=filtered();const st=stats(ts);
