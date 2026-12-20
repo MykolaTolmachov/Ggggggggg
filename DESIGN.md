@@ -58,6 +58,8 @@ Market colors carry identity only. Text never takes a series color; values sit i
 | Toast | info, success, with action (Undo) | enter/leave |
 | Command palette | — | open (⌘K / Ctrl+K), arrow navigation, Enter runs |
 | Balance odometer | crypto, gold, all | rest: plain digits; roll: a changed digit becomes a 0–9 strip for 1.1s |
+| Verdict («Почему такой результат») | chips in the trade card (2×2 on desktop), inline select in the trades table, icon-only tag on phones | one per trade; pressing the chosen chip again clears it; empty select reads «Отметить» with a dashed border |
+| Trade card walk | ‹ N из M › in the card footer | walks the list the card was opened from; the list is kept as it was, so marking never reshuffles it |
 
 Balance odometer rules: at rest every digit is plain text, so all digits share one baseline and take their real width whatever font has loaded. The cents sit on the main baseline (`align-items: baseline`), never on a hand-tuned margin. A rolling strip moves by `top`, not `transform`, so its last frame is pixel-identical to the resting digit at any screen scale.
 

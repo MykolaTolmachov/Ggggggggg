@@ -186,6 +186,25 @@ button.acct:hover{border-color:rgba(255,255,255,.2)}
 .acct .s{font-size:13px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px;font-size:12.5px;color:var(--tx2);line-height:1.35;padding-top:10px;border-top:1px solid var(--line)}
 .rec .lnk{font-size:12.5px}
+/* verdict: why a trade ended the way it did */
+.sym .nm .vt{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--tx2);font-size:12px;vertical-align:-1px;overflow:visible}
+.sym .nm .vt .ic{color:var(--tx3);flex:none}
+.vsel{appearance:none;-webkit-appearance:none;height:30px;max-width:100%;padding:0 28px 0 12px;border-radius:999px;border:1px dashed var(--line2);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A8BA0' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--tx3);font:500 13px var(--fu);cursor:pointer;transition:border-color .14s,color .14s}
+.vsel.on{border-style:solid;color:var(--tx);background-color:var(--s2)}
+.vsel:hover{border-color:rgba(255,255,255,.28);color:var(--tx)}
+.vsel:focus-visible{outline:2px solid rgba(243,241,234,.85);outline-offset:2px}
+.vsel option{background:#161722;color:var(--tx)}
+.tt td.vd{cursor:default}
+@media (min-width:861px){#tVerd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#tVerd button{justify-content:flex-start}}
+.tnav{display:flex;align-items:center;gap:2px}
+.tnav span{font-size:13px;color:var(--tx3);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.vtile{padding:14px 16px 15px;border-radius:14px;background:var(--s2);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px;min-width:0}
+.vtile.none{background:transparent}
+.vtile .vh{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--tx2);font-weight:500}
+.vtile .vh .ic{color:var(--tx3);flex:none}
+.vtile b{font:500 22px/1.2 var(--fd);letter-spacing:-.025em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtile .vs{font-size:12.5px;color:var(--tx3)}
 .boff{margin:12px 2px 0;font-size:13px;color:var(--tx3);line-height:1.45}
 .boff .lnk{font-size:13px;margin-left:4px}
 .f small{font-size:12.5px;font-weight:400;color:var(--tx3);line-height:1.4}
@@ -343,7 +362,7 @@ svg.spk{width:76px;max-width:100%;height:30px;overflow:visible;display:block}
 .day.sel{border-color:rgba(243,241,234,.8);box-shadow:0 0 0 1px rgba(243,241,234,.35),0 12px 30px -12px rgba(0,0,0,.7)}
 .day .n{font-weight:600;font-size:13px;align-self:flex-start;line-height:20px;padding:0 2px;border-radius:7px}
 .day.tod .n{background:var(--ivory);color:#0A0B10;padding:0 6px}
-.day .c{font-size:11.5px;color:rgba(236,235,242,.72)}
+.day .c{font-size:11.5px;color:rgba(236,235,242,.9)}
 .day .p{margin-top:auto;font:500 14px/1.25 var(--fd);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day .nt{position:absolute;top:12px;right:10px;display:flex;gap:3px}
 .day .nt i{width:6px;height:6px;border-radius:50%;background:var(--ivory);opacity:.8}
@@ -619,6 +638,9 @@ details.det .fg{margin-top:14px}
 @media (max-width:1380px){.kp{grid-template-columns:repeat(3,minmax(0,1fr))}.kt:nth-child(4){border-left:0}.kt:nth-child(n+4){border-top:1px solid var(--line)}.insights{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1180px){:root{--side:76px}.brand b,.nav a span,.nav a kbd,.sbtn span,.sbtn kbd,.sync span,.tw{display:none}.nav a,.sbtn{justify-content:center;padding:0}.brand{justify-content:center;padding:4px 0 22px}.sync{justify-content:center;padding:8px 0 2px}.hero,.r3,.r4,.calwrap,.imp,.coach .bd{grid-template-columns:minmax(0,1fr)}.dayp{position:static;max-height:none}.ag>*{grid-column:span 12}.palbtn{min-width:0;width:40px;padding:0;justify-content:center}.palbtn span,.palbtn kbd{display:none}.yr{grid-template-columns:repeat(3,minmax(0,1fr))}.tt .lg2{display:none}}
 @media (max-width:860px){
+ .vgrid{grid-template-columns:1fr 1fr}.vtile b{font-size:18px}
+ .sym .nm .vt .vtx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sym .nm .vt{margin-left:6px}
+ #tDel .bl{display:none}#tDel{width:44px;padding:0;justify-content:center}.drf .tnav span{min-width:50px}
  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}.bnav{display:grid}
  .main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
  .top{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:12px;gap:10px}
@@ -743,6 +765,7 @@ details.det .fg{margin-top:14px}
     <div class="seg" id="fRes" role="group" aria-label="Результат"><button type="button" data-v="">Любой итог</button><button type="button" data-v="w">Прибыль</button><button type="button" data-v="l">Убыток</button></div>
     <select class="in sm" id="fSym" aria-label="Инструмент"></select>
     <select class="in sm" id="fTag" aria-label="Тег"></select>
+    <select class="in sm" id="fVerd" aria-label="Почему такой результат"></select>
     </div>
    </div>
    <div class="pn tsum" id="tSum"></div>
@@ -1052,8 +1075,8 @@ function startDemo(){
    const lots=gold?Math.round((0.03+rnd()*0.22)*100)/100:null;const lev=gold?null:pick([5,10,10,20]);
    const margin=300+rnd()*2600;const vol=gold?lots*100*entry:margin*lev;const pnl=+(gold?lots*100*(side==='long'?exit-entry:entry-exit):margin*lev*mv*.35).toFixed(2);
    const tags=[];if(rnd()<.3)tags.push(pick(win?['по плану','терпение','тренд']:['FOMO','ранний вход','без стопа','передержал']));
-   const id='demo'+i+'_'+j;
-   S.trades.set(id,{id,market:gold?'gold':'crypto',symbol:sy[0],side,openedAt:lts(open),closedAt:lts(close),entry:+entry.toFixed(gold?2:4),exit:+exit.toFixed(gold?2:4),qty:gold?lots:+(vol/entry).toFixed(4),volume:+vol.toFixed(2),leverage:lev,fee:+(vol*0.0004).toFixed(2),pnl,risk:rnd()<.6?+(Math.abs(pnl)/(win?1.6+rnd()*1.4:0.9+rnd()*0.2)).toFixed(2):null,tags,notes:rnd()<.35?pick(win?notesW:notesL):'',rating:rnd()<.5?Math.ceil(rnd()*5):0,emotion:rnd()<.6?pick(emos):'',setup:rnd()<.7?pick(setups):'',source:'demo'});dp+=pnl}
+   const id='demo'+i+'_'+j;const vh=(i*31+j*17)%10;const verdict=vh<3?'':win?(vh<8?'right':'risky'):(vh<6?'wrong':vh<8?'greed':'risky');
+   S.trades.set(id,{id,market:gold?'gold':'crypto',symbol:sy[0],side,openedAt:lts(open),closedAt:lts(close),entry:+entry.toFixed(gold?2:4),exit:+exit.toFixed(gold?2:4),qty:gold?lots:+(vol/entry).toFixed(4),volume:+vol.toFixed(2),leverage:lev,fee:+(vol*0.0004).toFixed(2),pnl,risk:rnd()<.6?+(Math.abs(pnl)/(win?1.6+rnd()*1.4:0.9+rnd()*0.2)).toFixed(2):null,tags,verdict,notes:rnd()<.35?pick(win?notesW:notesL):'',rating:rnd()<.5?Math.ceil(rnd()*5):0,emotion:rnd()<.6?pick(emos):'',setup:rnd()<.7?pick(setups):'',source:'demo'});dp+=pnl}
   if(rnd()<.45&&i>0){const k=ymd(d);const rules={};const pk=dp>0?.92:.5;R.forEach((r,ri)=>rules[r]=ri===1||rnd()<pk);S.days.set(k,{id:k,mood:dp>0?3+Math.floor(rnd()*3):1+Math.floor(rnd()*3),plan:'Торгую BTC и золото только от уровней, не больше четырёх сделок.',review:rnd()<.5?'День ровный, одну сделку закрыл раньше цели.':'Поймал хороший тренд по золоту, по крипте пересидел убыток.',lessons:rnd()<.5?'Не переносить стоп.':'Ждать подтверждения на 15‑минутках.',rules})}}
  S.flows.set('demo-f1',{id:'demo-f1',market:'crypto',date:ymd(addD(t0,-44)),amount:1500,note:'Пополнение'});
  S.flows.set('demo-f2',{id:'demo-f2',market:'gold',date:ymd(addD(t0,-18)),amount:-600,note:'Вывод'});
@@ -1128,7 +1151,7 @@ function openDrawer(o){const d=$('dr');if(DR.open&&DR.onClose){const f=DR.onClos
  d.classList.add('on');d.setAttribute('aria-hidden','false');$('scrim').classList.add('on');DR.open=true;hideTip();
  if(isMob())document.body.style.overflow='hidden';
  if(o.mount)o.mount($('drB'),$('drF'));
- setTimeout(()=>{const a=d.querySelector('[data-autofocus]');(a&&!isMob()?a:$('drX')).focus({preventScroll:true})},70)}
+ setTimeout(()=>{const a=o.focus?d.querySelector(o.focus):d.querySelector('[data-autofocus]');(a&&(o.focus||!isMob())?a:$('drX')).focus({preventScroll:true})},70)}
 function closeDrawer(){if(!DR.open)return;const d=$('dr');d.classList.remove('on');d.setAttribute('aria-hidden','true');$('scrim').classList.remove('on');DR.open=false;DR.key=null;document.body.style.overflow='';const f=DR.onClose;DR.onClose=null;if(f)try{f()}catch(e){}const r=DR.ret;DR.ret=null;if(r&&r.isConnected&&r.focus)r.focus({preventScroll:true})}
 $('drX').innerHTML=I('x',20);$('drX').onclick=closeDrawer;$('scrim').onclick=closeDrawer;
 $('dr').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=qa('button,input,select,textarea,a[href],summary,[tabindex]:not([tabindex="-1"])',$('dr')).filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
@@ -1246,7 +1269,7 @@ document.addEventListener('keydown',e=>{
 function avatar(t){const b=base(t.symbol);return `<span class="av ${t.market==='gold'?'au':'cr'}${b.length>=5?' l5':b.length>=4?' l4':''}" aria-hidden="true">${esc(b)}</span>`}
 const sidePill=s=>`<span class="pill ${s==='short'?'short':'long'}">${s==='short'?'Шорт':'Лонг'}</span>`;
 function trRow(t,o={}){const p=+t.pnl||0;const d=tc(t);const h=holdMin(t);
- return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${short(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
+ return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}${vTag(t)}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${short(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
 function ring(r,size=44,sw=4,color){const R=(size-sw)/2,C=2*Math.PI*R;const v=Math.max(0,Math.min(1,isFinite(r)?r:0));const c=size/2;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="bg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}"/><circle class="fg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-v)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"${color?` style="stroke:${color}"`:''}/></svg>`}
 function meter(label,val,r,kind){return `<div class="meter"><div class="mt"><span>${esc(label)}</span><b>${val}</b></div><div class="bar"><i class="${kind}" style="width:${Math.max(r>0?3:0,Math.min(100,r*100)).toFixed(1)}%"></i></div></div>`}
 function md(s){const out=[];let list=null;const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1$2').replace(/`([^`]+)`/g,'$1');
@@ -1259,7 +1282,7 @@ function md(s){const out=[];let list=null;const inl=t=>esc(t).replace(/\*\*(.+?)
  close();return out.join('')}
 function niceTicks(lo,hi,n=4){if(!isFinite(lo)||!isFinite(hi)){lo=0;hi=1}if(hi-lo<1e-9){lo-=1;hi+=1}const raw=(hi-lo)/n;const mag=Math.pow(10,Math.floor(Math.log10(raw)));const e=raw/mag;const step=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag;const a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step;const t=[];for(let v=a;v<=b+step/2;v+=step)t.push(+v.toFixed(8));return{lo:a,hi:b,t}}
 function setText(el,txt){if(!el)return;if(el.textContent!==txt){el.textContent=txt;if(!RM){el.classList.remove('tk');void el.offsetWidth;el.classList.add('tk')}}}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-trade]');if(t){const td=e.target.closest('td');if(td&&td.querySelector('.ck'))return;openTrade(t.dataset.trade);return}const d=e.target.closest('[data-day]');if(d){openDay(d.dataset.day);return}const w=e.target.closest('[data-week]');if(w){openWeek(w.dataset.week)}});
+document.addEventListener('click',e=>{const vg=e.target.closest('[data-vgo]');if(vg){TV.vf=vg.dataset.vgo;TV.keep.clear()}const t=e.target.closest('[data-trade]');if(t){const td=e.target.closest('td');if(td&&(td.querySelector('.ck')||td.classList.contains('vd')))return;openTrade(t.dataset.trade);return}const d=e.target.closest('[data-day]');if(d){openDay(d.dataset.day);return}const w=e.target.closest('[data-week]');if(w){openWeek(w.dataset.week)}});
 
 /* ================= overview ================= */
 const ODO={last:'',t:0};
@@ -1458,58 +1481,71 @@ function coachPrompt(ts,A,B){const st=stats(ts);const L=[];const line=(x)=>`${x.
  sect('По дням недели',groupBy(ts,t=>DOWL[dowi(tc(t))]));
  sect('Лонг и шорт',groupBy(ts,t=>t.side==='short'?'шорт':'лонг'));
  sect('По времени в сделке',groupBy(ts,t=>{const h=holdMin(t);return h==null?null:h<15?'до 15 мин':h<60?'15–60 мин':h<240?'1–4 часа':'больше 4 часов'}));
- sect('По сетапам',groupBy(ts,t=>t.setup));sect('По тегам',groupBy(ts,t=>t.tags||[]));sect('По эмоциям',groupBy(ts,t=>t.emotion));sect('По оценке исполнения (1–5)',groupBy(ts,t=>+t.rating?String(t.rating):null));
+ sect('По сетапам',groupBy(ts,t=>t.setup));sect('По тегам',groupBy(ts,t=>t.tags||[]));sect('По эмоциям',groupBy(ts,t=>t.emotion));sect('Почему такой результат (отметки трейдера)',groupBy(ts,t=>VL[t.verdict]));sect('По оценке исполнения (1–5)',groupBy(ts,t=>+t.rating?String(t.rating):null));
  const rules=S.settings.rules;if(rules.length){const dd=[...new Set(ts.map(t=>ymd(tc(t))))];const ok=[],bad=[];dd.forEach(k=>{const r=rulesOk(S.days.get(k));if(r==null)return;(r===1?ok:bad).push(k)});const pnlD=ks=>ks.reduce((s,k)=>s+sumP(ts.filter(t=>ymd(tc(t))===k)),0);L.push(`Правила трейдера: ${rules.map(r=>'«'+r.text+'»').join(', ')}. Дней, когда соблюдены все: ${ok.length} (P&L ${fx(pnlD(ok))} $); с нарушениями: ${bad.length} (P&L ${fx(pnlD(bad))} $).`)}
  const g=S.settings.goals;if(g.dayLoss||g.maxTrades)L.push(`Лимиты: убыток в день ${g.dayLoss||'нет'} $, сделок в день ${g.maxTrades||'без лимита'}. Дней с превышением лимита сделок: ${g.maxTrades?[...groupBy(ts,t=>ymd(tc(t)))].filter(x=>x.n>g.maxTrades).length:0}.`);
  const notes=ts.filter(t=>t.notes).sort((a,b)=>Math.abs(+b.pnl)-Math.abs(+a.pnl)).slice(0,10);if(notes.length)L.push('Заметки к крупным сделкам:\n'+notes.map(t=>`- ${t.symbol} ${t.side==='short'?'шорт':'лонг'}, ${fx(+t.pnl)} $: ${String(t.notes).slice(0,220)}`).join('\n'));
  const days=[...S.days.values()].filter(d=>{const x=parseL(d.id);return x&&(!A||x>=A)&&x<B&&(d.review||d.lessons)}).sort((a,b)=>a.id<b.id?1:-1).slice(0,14);if(days.length)L.push('Дневник:\n'+days.map(d=>`- ${d.id}: ${[d.review&&'итог: '+String(d.review).slice(0,200),d.lessons&&'уроки: '+String(d.lessons).slice(0,160)].filter(Boolean).join('; ')}`).join('\n'));
  return `Ты опытный наставник трейдера, который торгует криптой и золотом. Ниже статистика его торгового дневника. Напиши разбор на русском, обращаясь на «вы».\n\nФормат: Markdown. Заголовки второго уровня (##) строго такие: «Главное», «Что работает», «Что стоит денег», «Дисциплина и эмоции», «Правила на следующую неделю». В каждом разделе 2–4 коротких пункта списком (-) с конкретными цифрами из данных. В последнем разделе ровно 3 нумерованных правила, конкретных и проверяемых. Без таблиц, без вступления и без общих советов, которые не следуют из данных. Если данных мало, скажи об этом в «Главном». Не больше 320 слов.\n\nДАННЫЕ\n${L.join('\n\n')}`}
 /* ================= trades ================= */
-const TV={q:'',side:'',res:'',sym:'',tag:'',sort:'date',dir:-1,lim:100,sel:new Set()};
+const TV={q:'',side:'',res:'',sym:'',tag:'',vf:'',keep:new Set(),sort:'date',dir:-1,lim:100,sel:new Set()};
 function tradeList(){let ts=filtered();const q=TV.q.trim().toLowerCase();
- if(q)ts=ts.filter(t=>[t.symbol,t.notes,t.setup,(t.tags||[]).join(' '),t.emotion].join(' ').toLowerCase().includes(q));
+ if(q)ts=ts.filter(t=>[t.symbol,t.notes,t.setup,(t.tags||[]).join(' '),t.emotion,VL[t.verdict]||''].join(' ').toLowerCase().includes(q));
  if(TV.side)ts=ts.filter(t=>(t.side==='short'?'short':'long')===TV.side);
  if(TV.res==='w')ts=ts.filter(t=>+t.pnl>0);else if(TV.res==='l')ts=ts.filter(t=>+t.pnl<0);
  if(TV.sym)ts=ts.filter(t=>t.symbol===TV.sym);if(TV.tag)ts=ts.filter(t=>(t.tags||[]).includes(TV.tag));
+ /* a trade marked from this list stays in it until the filters change, so rows do not jump away mid-marking */
+ if(TV.vf)ts=ts.filter(t=>TV.keep.has(t.id)||(TV.vf==='none'?!vOf(t):vOf(t)===TV.vf));
  const key={date:t=>+tc(t),symbol:t=>String(t.symbol||''),volume:t=>+t.volume||0,hold:t=>{const h=holdMin(t);return h==null?-1:h},pnl:t=>+t.pnl||0}[TV.sort]||(t=>+tc(t));
  return [...ts].sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:0)*TV.dir})}
 function rowHTML(t){const p=+t.pnl||0;const d=tc(t);const R=+t.risk>0?p/+t.risk:null;const sel=TV.sel.has(t.id);const has=v=>v!=null&&v!=='';
- return `<tr data-trade="${esc(t.id)}"${sel?' class="sel"':''}><td><input type="checkbox" class="ck" data-ck="${esc(t.id)}" aria-label="Выбрать ${esc(t.symbol||'сделку')}, ${esc(fdt(t.closedAt))}"${sel?' checked':''}></td><td class="dt"><b>${fdate(d)}</b><span>${ftime(d)}</span></td><td><button class="rowbtn sym" type="button" data-trade="${esc(t.id)}">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${MK[t.market]||''}</span></span></button></td><td>${sidePill(t.side)}</td><td class="num">${+t.volume?money(+t.volume,false):'—'}</td><td class="lg2">${has(t.entry)?esc(fpx(+t.entry))+' → '+(has(t.exit)?esc(fpx(+t.exit)):'—'):'—'}</td><td class="xl">${fdur(holdMin(t))}</td><td class="lg2">${t.setup?`<span class="tag su">${esc(t.setup)}</span>`:''}${(t.tags||[]).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</td><td class="xl nt">${esc(t.notes||'')}</td><td class="num"><span class="pl ${cls(p)}">${smoney(p)}${R!=null?`<small>${R>0?'+':''}${fx(R,1)}R</small>`:''}</span></td></tr>`}
+ return `<tr data-trade="${esc(t.id)}"${sel?' class="sel"':''}><td><input type="checkbox" class="ck" data-ck="${esc(t.id)}" aria-label="Выбрать ${esc(t.symbol||'сделку')}, ${esc(fdt(t.closedAt))}"${sel?' checked':''}></td><td class="dt"><b>${fdate(d)}</b><span>${ftime(d)}</span></td><td><button class="rowbtn sym" type="button" data-trade="${esc(t.id)}">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${MK[t.market]||''}</span></span></button></td><td>${sidePill(t.side)}</td><td class="num">${+t.volume?money(+t.volume,false):'—'}</td><td class="lg2">${has(t.entry)?esc(fpx(+t.entry))+' → '+(has(t.exit)?esc(fpx(+t.exit)):'—'):'—'}</td><td class="xl">${fdur(holdMin(t))}</td><td class="lg2">${t.setup?`<span class="tag su">${esc(t.setup)}</span>`:''}${(t.tags||[]).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</td><td class="xl nt">${esc(t.notes||'')}</td><td class="vd">${verdSel(t)}</td><td class="num"><span class="pl ${cls(p)}">${smoney(p)}${R!=null?`<small>${R>0?'+':''}${fx(R,1)}R</small>`:''}</span></td></tr>`}
 function renderTrades(){
  const bs=byMarket(allTrades());const syms=[...new Set(bs.map(t=>t.symbol).filter(Boolean))].sort();const tags=[...new Set(bs.flatMap(t=>t.tags||[]))].sort();
  if(TV.sym&&!syms.includes(TV.sym))TV.sym='';if(TV.tag&&!tags.includes(TV.tag))TV.tag='';
  $('fSym').innerHTML='<option value="">Все инструменты</option>'+syms.map(s=>`<option${s===TV.sym?' selected':''}>${esc(s)}</option>`).join('');
  $('fTag').innerHTML='<option value="">Все теги</option>'+tags.map(s=>`<option${s===TV.tag?' selected':''}>${esc(s)}</option>`).join('');$('fTag').hidden=!tags.length;
+ const fl=filtered(),vc=k=>fl.filter(t=>k==='none'?!vOf(t):vOf(t)===k).length;
+ $('fVerd').innerHTML=`<option value="">Любая причина</option><option value="none"${TV.vf==='none'?' selected':''}>Без отметки (${vc('none')})</option>`+VERD.map(([k,l])=>`<option value="${k}"${TV.vf===k?' selected':''}>${l} (${vc(k)})</option>`).join('');
  segSync('fSide',TV.side);segSync('fRes',TV.res);if(document.activeElement!==$('q'))$('q').value=TV.q;
  const ts=tradeList();const st=stats(ts);
  $('tSum').innerHTML=[['Сделок',String(st.n)],['P&L',st.n?smoney(st.net,false):'$0',cls(st.net)],['Винрейт',pct(st.wr,0)],['Средний объём',st.avgVol?money(st.avgVol,false):'—'],['Комиссии',st.fees?money(st.fees,false):'—']].map(x=>`<div><small>${x[0]}</small><b class="${x[2]||''}">${x[1]}</b></div>`).join('');
  for(const id of [...TV.sel])if(!S.trades.has(id))TV.sel.delete(id);
  const shown=ts.slice(0,TV.lim);const allSel=shown.length>0&&shown.every(t=>TV.sel.has(t.id));
  const th=(k,l,c='')=>k?`<th class="${c}${TV.sort===k?' on':''}" aria-sort="${TV.sort===k?(TV.dir<0?'descending':'ascending'):'none'}"><button type="button" data-k="${k}">${l}<span aria-hidden="true">${TV.sort===k?(TV.dir<0?' ↓':' ↑'):''}</span></button></th>`:`<th class="${c}">${l}</th>`;
- const anyF=TV.q||TV.side||TV.res||TV.sym||TV.tag;
+ const anyF=TV.q||TV.side||TV.res||TV.sym||TV.tag||TV.vf;
  const empty=`<div class="empty"><b>${anyF?'Ничего не нашлось':'Сделок пока нет'}</b><span class="sub">${anyF?'Попробуйте убрать фильтры или выбрать другой период.':'Загрузите скрины за день или добавьте сделку вручную.'}</span>${anyF?'<button class="btn" type="button" id="tReset">Сбросить фильтры</button>':`<a class="btn pri" href="#import">${I('upload',17,2)}Загрузить скрины</a>`}</div>`;
- $('tTable').innerHTML=`<thead><tr><th style="width:46px"><input type="checkbox" class="ck" id="ckAll" aria-label="Выбрать все показанные сделки"${allSel?' checked':''}${shown.length?'':' disabled'}></th>${th('date','Закрыта')}${th('symbol','Инструмент')}${th('','Сторона')}${th('volume','Объём','num')}${th('','Вход → выход','lg2')}${th('hold','В сделке','xl')}${th('','Сетап и теги','lg2')}${th('','Заметка','xl')}${th('pnl','P&L','num')}</tr></thead><tbody>${shown.length?shown.map(rowHTML).join(''):`<tr><td colspan="10" style="cursor:default">${empty}</td></tr>`}</tbody>`;
+ $('tTable').innerHTML=`<thead><tr><th style="width:46px"><input type="checkbox" class="ck" id="ckAll" aria-label="Выбрать все показанные сделки"${allSel?' checked':''}${shown.length?'':' disabled'}></th>${th('date','Закрыта')}${th('symbol','Инструмент')}${th('','Сторона')}${th('volume','Объём','num')}${th('','Вход → выход','lg2')}${th('hold','В сделке','xl')}${th('','Сетап и теги','lg2')}${th('','Заметка','xl')}${th('','Почему такой результат')}${th('pnl','P&L','num')}</tr></thead><tbody>${shown.length?shown.map(rowHTML).join(''):`<tr><td colspan="11" style="cursor:default">${empty}</td></tr>`}</tbody>`;
  $('tCards').innerHTML=shown.length?shown.map(t=>trRow(t)).join(''):empty;
  $('tCount').textContent=ts.length>shown.length?`Показано ${shown.length} из ${ts.length}`:ts.length?nTr(ts.length)+' '+periodName():'';$('tMore').hidden=ts.length<=shown.length;
  renderBulk()}
 function renderBulk(){const bk=$('bulk');if(!TV.sel.size){bk.hidden=true;return}
- if(!bk.dataset.b){bk.dataset.b=1;bk.innerHTML=`<b id="bkN"></b><input class="in sm" id="bkTag" placeholder="Тег для выбранных" aria-label="Тег для выбранных сделок" list="dlTags" style="width:190px"><datalist id="dlTags"></datalist><button class="btn sm" type="button" id="bkTagB">${I('tag',15)}Добавить тег</button><button class="btn sm danger" type="button" id="bkDel">${I('trash',15)}Удалить</button><button class="btn sm ghost" type="button" id="bkX">Снять выделение</button>`;
+ if(!bk.dataset.b){bk.dataset.b=1;bk.innerHTML=`<b id="bkN"></b><input class="in sm" id="bkTag" placeholder="Тег для выбранных" aria-label="Тег для выбранных сделок" list="dlTags" style="width:190px"><datalist id="dlTags"></datalist><button class="btn sm" type="button" id="bkTagB">${I('tag',15)}Добавить тег</button><select class="in sm" id="bkVerd" aria-label="Почему такой результат у выбранных сделок"><option value="">Почему такой результат…</option>${VERD.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}<option value="-">Снять отметку</option></select><button class="btn sm danger" type="button" id="bkDel">${I('trash',15)}Удалить</button><button class="btn sm ghost" type="button" id="bkX">Снять выделение</button>`;
   $('bkTagB').onclick=()=>{const tg=$('bkTag').value.trim();if(!tg){$('bkTag').focus();return}const arr=[...TV.sel].map(id=>S.trades.get(id)).filter(Boolean).map(t=>{const x=clone(t);x.tags=[...new Set([...(x.tags||[]),tg])];return x});if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote()}else putMany('trades',arr);$('bkTag').value='';toast(`Тег «${tg}» добавлен к ${nTr(arr.length)}`)};
+  $('bkVerd').onchange=()=>{const v=$('bkVerd').value;if(!v)return;$('bkVerd').value='';const nv=VL[v]?v:'';const arr=[...TV.sel].map(id=>S.trades.get(id)).filter(Boolean).map(t=>{const x=clone(t);x.verdict=nv;TV.keep.add(x.id);return x});if(!arr.length)return;if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote()}else putMany('trades',arr);toast(nv?`Отмечено «${VL[nv]}»: ${nTr(arr.length)}`:`Отметка снята: ${nTr(arr.length)}`)};
   $('bkDel').onclick=async()=>{const arr=[...TV.sel].map(id=>S.trades.get(id)).filter(Boolean);TV.sel.clear();for(const t of arr)await del('trades',t.id);toast(`Удалено: ${nTr(arr.length)}`,false,'Вернуть',()=>{if(S.demo){arr.forEach(t=>S.trades.set(t.id,t));bump();renderAll()}else putMany('trades',arr)})};
   $('bkX').onclick=()=>{TV.sel.clear();renderTrades()}}
  bk.hidden=false;$('bkN').textContent='Выбрано: '+TV.sel.size;$('dlTags').innerHTML=allTags().map(t=>`<option value="${esc(t)}">`).join('')}
-let qT=0;$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{TV.q=$('q').value;TV.lim=100;renderTrades();$('pSub').textContent=SUBT.trades()},140)});
-segOn('fSide',v=>{TV.side=v;renderTrades()});segOn('fRes',v=>{TV.res=v;renderTrades()});
-$('fSym').onchange=()=>{TV.sym=$('fSym').value;renderTrades()};$('fTag').onchange=()=>{TV.tag=$('fTag').value;renderTrades()};
+let qT=0;$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{TV.q=$('q').value;TV.lim=100;TV.keep.clear();renderTrades();$('pSub').textContent=SUBT.trades()},140)});
+segOn('fSide',v=>{TV.side=v;TV.keep.clear();renderTrades()});segOn('fRes',v=>{TV.res=v;TV.keep.clear();renderTrades()});
+$('fSym').onchange=()=>{TV.sym=$('fSym').value;TV.keep.clear();renderTrades()};$('fTag').onchange=()=>{TV.tag=$('fTag').value;TV.keep.clear();renderTrades()};
+$('fVerd').onchange=()=>{TV.vf=$('fVerd').value;TV.keep.clear();renderTrades()};
 $('tMore').onclick=()=>{TV.lim+=100;renderTrades()};
-$('tWrap').addEventListener('click',e=>{const b=e.target.closest('th button[data-k]');if(b){const k=b.dataset.k;if(TV.sort===k)TV.dir*=-1;else{TV.sort=k;TV.dir=k==='symbol'?1:-1}renderTrades();const nb=$('tTable').querySelector(`th button[data-k="${k}"]`);if(nb)nb.focus();return}if(e.target.closest('#tReset')){TV.q='';TV.side='';TV.res='';TV.sym='';TV.tag='';$('q').value='';renderTrades()}});
-$('tTable').addEventListener('change',e=>{const c=e.target;if(c.id==='ckAll'){const shown=tradeList().slice(0,TV.lim);shown.forEach(t=>c.checked?TV.sel.add(t.id):TV.sel.delete(t.id));renderTrades();return}if(c.dataset.ck){c.checked?TV.sel.add(c.dataset.ck):TV.sel.delete(c.dataset.ck);c.closest('tr').classList.toggle('sel',c.checked);const all=$('ckAll');if(all){const shown=tradeList().slice(0,TV.lim);all.checked=shown.length>0&&shown.every(t=>TV.sel.has(t.id))}renderBulk()}});
+$('tWrap').addEventListener('click',e=>{const b=e.target.closest('th button[data-k]');if(b){const k=b.dataset.k;if(TV.sort===k)TV.dir*=-1;else{TV.sort=k;TV.dir=k==='symbol'?1:-1}renderTrades();const nb=$('tTable').querySelector(`th button[data-k="${k}"]`);if(nb)nb.focus();return}if(e.target.closest('#tReset')){TV.q='';TV.side='';TV.res='';TV.sym='';TV.tag='';TV.vf='';TV.keep.clear();$('q').value='';renderTrades()}});
+$('tTable').addEventListener('change',e=>{const c=e.target;if(c.dataset.vs){setVerdict(c.dataset.vs,c.value);return}if(c.id==='ckAll'){const shown=tradeList().slice(0,TV.lim);shown.forEach(t=>c.checked?TV.sel.add(t.id):TV.sel.delete(t.id));renderTrades();return}if(c.dataset.ck){c.checked?TV.sel.add(c.dataset.ck):TV.sel.delete(c.dataset.ck);c.closest('tr').classList.toggle('sel',c.checked);const all=$('ckAll');if(all){const shown=tradeList().slice(0,TV.lim);all.checked=shown.length>0&&shown.every(t=>TV.sel.has(t.id))}renderBulk()}});
 $('csvBtn').innerHTML=`${I('dl',17)}<span>CSV</span>`;$('csvBtn').title='Скачать показанные сделки в CSV';$('csvBtn').onclick=exportCSV;
 $('addTrade').innerHTML=`${I('plus',17,2.2)}<span>Сделка</span>`;$('addTrade').title='Добавить сделку вручную (N)';$('addTrade').onclick=()=>openTrade(null);
 
 /* trade drawer */
 const EMO=['спокоен','уверен','азарт','страх','жадность','усталость','раздражение'];
 const TAGS0=['по плану','FOMO','ранний вход','поздний вход','без стопа','передержал','перезаход','новости'];
+/* why a trade ended the way it did: one mark per trade, usually set after the fact */
+const VERD=[['greed','Жадность','flame'],['right','Правильный прогноз','target'],['wrong','Неправильный прогноз','x'],['risky','Рискованная сделка','alert']];
+const VL=Object.fromEntries(VERD.map(v=>[v[0],v[1]])),VI=Object.fromEntries(VERD.map(v=>[v[0],v[2]]));
+const vOf=t=>VL[t.verdict]?t.verdict:'';
+const vTag=t=>{const v=vOf(t);return v?`<span class="vt" title="${VL[v]}">${I(VI[v],13,2)}<span class="vtx">${VL[v]}</span></span>`:''};
+const verdSel=t=>{const v=vOf(t);return `<select class="vsel${v?' on':''}" data-vs="${esc(t.id)}" aria-label="${esc(`Почему такой результат: ${t.symbol||'сделка'}, ${fdt(t.closedAt)}`)}"><option value="">Отметить</option>${VERD.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`};
+function setVerdict(id,v){const t0=S.trades.get(id);if(!t0)return;const x=clone(t0);x.verdict=VL[v]?v:'';TV.keep.add(id);const fo=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.vs:null;put('trades',x);if(fo){const n=document.querySelector(`[data-vs="${CSS.escape(fo)}"]`);if(n)n.focus()}}
 function allTags(){const c=new Map();for(const t of S.trades.values())for(const g of t.tags||[])c.set(g,(c.get(g)||0)+1);TAGS0.forEach(g=>{if(!c.has(g))c.set(g,0)});return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function allSetups(){const c=new Map();for(const t of S.trades.values())if(t.setup)c.set(t.setup,(c.get(t.setup)||0)+1);return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function shotURL(id){const s=id&&S.shots.get(id);if(!s)return null;if(s.assetId)return '/_blob/'+s.assetId;return LURL.get(id)||null}
@@ -1519,13 +1555,18 @@ function readForm(root,T){const g=n=>{const el=root.querySelector(`[name="${n}"]
  if(T.volume==null&&T.qty!=null&&T.entry!=null)T.volume=+(T.qty*mult*T.entry).toFixed(2);
  if(p==null&&T.qty!=null&&T.entry!=null&&T.exit!=null)T.pnl=+((T.exit-T.entry)*(T.side==='short'?-1:1)*T.qty*mult-(T.fee||0)).toFixed(2);else T.pnl=p;
  if(!T.symbol)return 'Укажите инструмент, например BTCUSDT.';if(!T.closedAt)return 'Укажите, когда сделка закрыта.';if(T.pnl==null)return 'Укажите P&L или цены входа, выхода и количество, чтобы его посчитать.';if(T.openedAt&&T.openedAt>T.closedAt)return 'Время открытия получилось позже закрытия.';return ''}
-function openTrade(id){if(!id)return openNewTrade();const t0=S.trades.get(id);if(!t0){toast('Сделка не найдена. Похоже, её уже удалили.',true);return}
+/* ‹ › in the trade card walk the list the card was opened from; the list is kept as it was, so marking does not reshuffle it */
+const TNAV={ids:[]};
+function openTrade(id,via){if(!id)return openNewTrade();const t0=S.trades.get(id);if(!t0){toast('Сделка не найдена. Похоже, её уже удалили.',true);return}
+ if(!via){const ids=tradeList().map(t=>t.id);TNAV.ids=ids.includes(id)?ids:[]}else TNAV.ids=TNAV.ids.filter(x=>S.trades.has(x));
+ const ni=TNAV.ids.indexOf(id),nn=TNAV.ids.length;
  const T=clone(t0);let tm=0,dirty=false;const flush=()=>{clearTimeout(tm);if(dirty){dirty=false;put('trades',T)}};const save=fast=>{dirty=true;clearTimeout(tm);if(fast)flush();else tm=setTimeout(flush,500)};
  const p=+T.pnl||0;const R=+T.risk>0?p/+T.risk:null;const has=v=>v!=null&&v!=='';const gold=T.market==='gold';const su=shotURL(T.shotId);
  const sub=`${T.side==='short'?'Шорт':'Лонг'}, ${(MK[T.market]||'').toLowerCase()}. Закрыта ${fdt(T.closedAt)}`;
  const tags=[...new Set([...(T.tags||[]),...allTags()])].slice(0,16);
  const body=`<div class="pbig ${cls(p)}">${smoney(p)}</div><div class="sub" style="margin-top:6px" id="tRline">${R!=null?`Результат ${R>0?'+':''}${fx(R,1)}R при риске ${money(+T.risk)}`:'Укажите риск ниже, и здесь появится результат в R'}</div>
  <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>Вход → выход</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>
+ <div class="dsec"><h3>Почему такой результат<span>одна отметка на сделку</span></h3><div class="chips" id="tVerd" role="group" aria-label="Почему такой результат">${VERD.map(([k,l,ic])=>`<button type="button" data-vd="${k}" aria-pressed="${T.verdict===k}">${I(ic,15,2)}${l}</button>`).join('')}</div></div>
  <div class="dsec"><h3><label for="tNote">Заметка</label></h3><textarea class="in" id="tNote" rows="4" placeholder="Почему вошли, что пошло по плану, что нет" data-autofocus>${esc(T.notes||'')}</textarea></div>
  <div class="dsec"><h3><label for="tSetup">Сетап</label></h3><input class="in" id="tSetup" list="dlSetups" value="${esc(T.setup||'')}" placeholder="Например, пробой уровня" maxlength="60"><datalist id="dlSetups">${allSetups().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
  <div class="dsec"><h3>Теги<span>нажмите, чтобы отметить</span></h3><div class="chips" id="tTags">${tags.map(g=>{const on=(T.tags||[]).includes(g);return `<button type="button" data-tg="${esc(g)}" aria-pressed="${on}">${on?I('check',14,2.4):''}${esc(g)}</button>`}).join('')}</div><div class="radd" style="margin-top:10px"><input class="in sm" id="tTagNew" placeholder="Свой тег" aria-label="Новый тег" maxlength="40" style="flex:1"><button class="btn sm" type="button" id="tTagAdd">Добавить</button></div></div>
@@ -1534,8 +1575,11 @@ function openTrade(id){if(!id)return openNewTrade();const t0=S.trades.get(id);if
  <div class="dsec"><h3><label for="tRisk">Риск в сделке, $</label><span>сколько теряли бы по стопу</span></h3><input class="in" id="tRisk" type="number" step="any" min="0" inputmode="decimal" value="${has(T.risk)?esc(T.risk):''}" placeholder="Например, 50" style="max-width:240px"></div>
  ${su?`<div class="dsec"><h3>Скрин</h3><div class="thumbs"><button type="button" id="tShot" aria-label="Открыть скрин"><img src="${esc(su)}" alt="Скрин, из которого взята сделка"></button></div></div>`:''}
  <details class="det" id="tDet"><summary>${I('right',16)}Данные сделки</summary>${tradeForm(T)}<button class="btn" type="button" id="tFormSave">Сохранить данные</button></details>`;
- openDrawer({title:T.symbol||'Сделка',sub:esc(sub),body,key:'t:'+id,foot:`<div><button class="btn danger" type="button" id="tDel">${I('trash',16)}Удалить</button></div><div><button class="btn pri" type="button" id="tDone">Готово</button></div>`,onClose:flush,
+ openDrawer({title:T.symbol||'Сделка',sub:esc(sub),body,key:'t:'+id,foot:`<div><button class="btn danger" type="button" id="tDel" aria-label="Удалить сделку">${I('trash',16)}<span class="bl">Удалить</span></button></div>${ni>=0&&nn>1?`<div class="tnav" role="group" aria-label="Сделки по порядку"><button class="btn icon ghost" type="button" id="tPrev" aria-label="Предыдущая сделка" title="Предыдущая сделка"${ni<1?' disabled':''}>${I('left',18)}</button><span>${ni+1} из ${nn}</span><button class="btn icon ghost" type="button" id="tNext" aria-label="Следующая сделка" title="Следующая сделка"${ni>=nn-1?' disabled':''}>${I('right',18)}</button></div>`:''}<div><button class="btn pri" type="button" id="tDone">Готово</button></div>`,onClose:flush,
+  focus:via==='next'?(ni<nn-1?'#tNext':'#tDone'):via==='prev'?(ni>0?'#tPrev':'#tDone'):null,
   mount:(b,f)=>{
+   b.querySelector('#tVerd').addEventListener('click',e=>{const x=e.target.closest('[data-vd]');if(!x)return;T.verdict=T.verdict===x.dataset.vd?'':x.dataset.vd;qa('[data-vd]',b).forEach(y=>y.setAttribute('aria-pressed',String(y.dataset.vd===T.verdict)));TV.keep.add(T.id);save(true)});
+   const pv=f.querySelector('#tPrev'),nx=f.querySelector('#tNext');if(pv)pv.onclick=()=>openTrade(TNAV.ids[ni-1],'prev');if(nx)nx.onclick=()=>openTrade(TNAV.ids[ni+1],'next');
    b.querySelector('#tNote').addEventListener('input',e=>{T.notes=e.target.value;save()});
    b.querySelector('#tSetup').addEventListener('input',e=>{T.setup=e.target.value.trim();save()});
    b.querySelector('#tRisk').addEventListener('input',e=>{const r=num(e.target.value);T.risk=r&&r>0?r:null;const RR=T.risk?(+T.pnl||0)/T.risk:null;b.querySelector('#tRline').textContent=RR!=null?`Результат ${RR>0?'+':''}${fx(RR,1)}R при риске ${money(T.risk)}`:'Укажите риск ниже, и здесь появится результат в R';save()});
@@ -1555,8 +1599,8 @@ function openNewTrade(){const T={id:uid(),market:F.market==='gold'?'gold':'crypt
   mount:(b,f)=>{const s=b.querySelector('[name=symbol]');setTimeout(()=>{if(!isMob())s.focus()},90);f.querySelector('#ntX').onclick=closeDrawer;f.querySelector('#ntSave').onclick=()=>{const err=readForm(b,T);b.querySelector('#tfErr').textContent=err;if(err)return;T.notes=b.querySelector('#ntNote').value.trim();put('trades',T);closeDrawer();toast('Сделка добавлена','',(VIEW!=='trades'?'Открыть':''),()=>openTrade(T.id))}}})}
 function csvCell(v){if(v==null||v==='')return '';if(typeof v==='number')return String(v).replace('.',',');let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function exportCSV(){const ts=VIEW==='trades'?tradeList():allTrades();if(!ts.length){toast('Нет сделок для выгрузки',true);return}
- const H=['Открыта','Закрыта','Рынок','Инструмент','Сторона','Вход','Выход','Количество','Объём $','Плечо','Комиссия $','P&L $','Риск $','R','Сетап','Теги','Эмоция','Оценка','Заметка'];
- const rows=ts.map(t=>{const R=+t.risk>0?(+t.pnl||0)/+t.risk:null;return [t.openedAt||'',t.closedAt||'',MK[t.market]||t.market,t.symbol,t.side==='short'?'шорт':'лонг',num(t.entry),num(t.exit),num(t.qty),num(t.volume),num(t.leverage),num(t.fee),num(t.pnl),num(t.risk),R==null?null:+R.toFixed(2),t.setup||'',(t.tags||[]).join(', '),t.emotion||'',+t.rating||'',t.notes||''].map(csvCell).join(';')});
+ const H=['Открыта','Закрыта','Рынок','Инструмент','Сторона','Вход','Выход','Количество','Объём $','Плечо','Комиссия $','P&L $','Риск $','R','Сетап','Теги','Эмоция','Почему такой результат','Оценка','Заметка'];
+ const rows=ts.map(t=>{const R=+t.risk>0?(+t.pnl||0)/+t.risk:null;return [t.openedAt||'',t.closedAt||'',MK[t.market]||t.market,t.symbol,t.side==='short'?'шорт':'лонг',num(t.entry),num(t.exit),num(t.qty),num(t.volume),num(t.leverage),num(t.fee),num(t.pnl),num(t.risk),R==null?null:+R.toFixed(2),t.setup||'',(t.tags||[]).join(', '),t.emotion||'',VL[t.verdict]||'',+t.rating||'',t.notes||''].map(csvCell).join(';')});
  saveFile(`kandle-trades-${ymd(today())}.csv`,'\ufeff'+[H.map(csvCell).join(';'),...rows].join('\r\n'))}
 function exportJSON(){if(S.demo){toast('Сейчас открыт пример, в нём нечего сохранять',true);return}saveFile(`kandle-backup-${ymd(today())}.json`,JSON.stringify(dump(),null,1))}
 /* ================= calendar ================= */
@@ -1639,7 +1683,7 @@ const avgP=a=>a.length?a.reduce((s,o)=>s+o.p,0)/a.length:NaN;
 function renderAnalytics(){const el=$('anaBody');const ts=filtered();AN.ts=ts;AN.sc=[];AN.hb=[];
  if(!ts.length){const any=S.trades.size>0;el.innerHTML=`<div class="pn c12"><div class="empty">${I('chart',28,1.6)}<b>${any?'За этот период сделок нет':'Пока нет сделок'}</b><span class="sub">${any?'Выберите другой период или рынок вверху страницы.':'Загрузите скрины с биржи или из MetaTrader, и здесь появятся сессии, часы, сетапы и ошибки.'}</span>${any?'':`<a class="btn pri" href="#import">${I('upload',17,2)}Загрузить скрины</a>`}</div></div>`;return}
  const st=stats(ts);
- el.innerHTML=insightsHTML(ts,st)+specHTML(st)+heatHTML(ts)+sessHTML(ts)+
+ el.innerHTML=insightsHTML(ts,st)+specHTML(st)+verdHTML(ts)+heatHTML(ts)+sessHTML(ts)+
   `<div class="pn c6"><div class="hd"><div><h2>Распределение результатов</h2><div class="sub">Сколько сделок закрыто с каким P&amp;L</div></div></div><div class="anaw"><svg class="ch" id="hist" role="img" aria-label="${esc(`Гистограмма результатов: ${nTr(st.n)}, ${st.w} в плюс, ${st.l} в минус`)}"></svg></div></div>`+
   `<div class="pn c6"><div class="hd"><div><h2>Время в сделке и результат</h2><div class="sub" id="scSub"></div></div><div class="lg" id="scLg"></div></div><div class="anaw"><svg class="ch" id="sc" role="img"></svg></div></div>`+
   symHTML(ts)+sideHTML(ts)+grpHTML(ts)+
@@ -1653,6 +1697,10 @@ function insights(ts,st){const out=[];if(ts.length<5)return out;const sn=k=>SESS
   if(w.p<0)out.push({w:-w.p,ic:'clock',h:`Сессия «${sn(w.k)[1]}» забирает деньги`,t:`${smoney(w.p,false)} за ${nTr(w.n)}, это ${sessLocal(sn(w.k))} по вашему времени. Попробуйте неделю не торговать в эти часы.`})}
  const wd=groupBy(ts,t=>dowi(tc(t))).filter(x=>x.n>=3).sort((a,b)=>a.p-b.p);
  if(wd.length>=3&&wd[0].p<0)out.push({w:-wd[0].p*.85,ic:'cal',h:`Хуже всего проходят ${DOWP[wd[0].k]}`,t:`${smoney(wd[0].p,false)} за ${nTr(wd[0].n)}, винрейт ${pct(wrOf(wd[0]),0)}.`});
+ const vg=new Map(groupBy(ts,t=>vOf(t)||null).map(x=>[x.k,x])),gr=vg.get('greed'),rk=vg.get('risky'),vr=vg.get('right'),vw=vg.get('wrong');
+ if(gr&&gr.n>=2&&gr.p<0)out.push({w:-gr.p*1.3,ic:'flame',h:'Жадность стоит денег',t:`Сделки с отметкой «Жадность» дали ${smoney(gr.p,false)} за ${nTr(gr.n)}.`});
+ if(rk&&rk.n>=2&&rk.p<0)out.push({w:-rk.p*1.1,ic:'alert',h:'Рискованные сделки в минусе',t:`${smoney(rk.p,false)} за ${nTr(rk.n)}, винрейт ${pct(wrOf(rk),0)}.`});
+ if(vr&&vw&&vr.n+vw.n>=4)out.push({w:Math.abs(vr.p)+Math.abs(vw.p)*.5,ic:'target',good:vr.n>=vw.n?1:0,h:`Прогноз верный в ${pct(vr.n/(vr.n+vw.n),0)} отмеченных сделок`,t:`Правильный прогноз: ${smoney(vr.p,false)} за ${nTr(vr.n)}. Неправильный: ${smoney(vw.p,false)} за ${nTr(vw.n)}.`});
  const tg=groupBy(ts,t=>t.tags||[]).filter(x=>x.n>=2&&x.p<0).sort((a,b)=>a.p-b.p);
  if(tg.length)out.push({w:-tg[0].p*1.15,ic:'tag',h:`Самая дорогая ошибка: «${tg[0].k}»`,t:`Сделки с этим тегом дали ${smoney(tg[0].p,false)} за ${nTr(tg[0].n)}.`});
  const hw=[],hl=[];ts.forEach(t=>{const h=holdMin(t);if(h==null)return;if(+t.pnl>0)hw.push(h);else if(+t.pnl<0)hl.push(h)});
@@ -1732,6 +1780,10 @@ function sideHTML(ts){const one=k=>{const s=k==='short'?Sh:Lg;return `<div><h3>$
  let vd='';if(Lg.n>=3&&Sh.n>=3){const lw=Lg.exp>=Sh.exp;vd=`${lw?'Лонги':'Шорты'} приносят больше на сделку: ${smoney(lw?Lg.exp:Sh.exp,false)} против ${smoney(lw?Sh.exp:Lg.exp,false)} у ${lw?'шортов':'лонгов'}.`}
  const share=N?`<div class="lsw"><div class="lsl"><span>Лонги, ${pct(Lg.n/N,0)}</span><span>Шорты, ${pct(Sh.n/N,0)}</span></div><div class="lsb" role="img" aria-label="${esc(`Доля сделок: лонги ${pct(Lg.n/N,0)}, шорты ${pct(Sh.n/N,0)}`)}"><i style="flex-grow:${Lg.n}"></i><i style="flex-grow:${Sh.n}"></i></div>${vd?`<p>${esc(vd)}</p>`:''}</div>`:'';
  return `<div class="pn c5 ls"><div class="hd"><div><h2>Лонг и шорт</h2><div class="sub">${marketName()} ${periodName()}</div></div></div><div class="bd"><div class="cmp">${one('long')}${one('short')}</div>${share}</div></div>`}
+function verdHTML(ts){const g=new Map(groupBy(ts,t=>vOf(t)||null).map(x=>[x.k,x]));const un=ts.filter(t=>!vOf(t)).length;const cents=Math.max(0,...[...g.values()].map(x=>Math.abs(x.p)))<100;
+ const head=`<div class="hd"><div><h2>Почему такой результат</h2><div class="sub">По вашим отметкам ${periodName()}${g.size&&un?`. Без отметки: ${nTr(un)}`:''}</div></div>${g.size&&un?'<a class="lnk" href="#trades" data-vgo="none">Отметить остальные</a>':''}</div>`;
+ if(!g.size)return `<div class="pn c12">${head}<div class="bd"><div class="empty sm"><span class="sub">Отметьте у сделок, почему они закончились так: жадность, правильный или неправильный прогноз, рискованная сделка. Здесь появится, сколько приносит каждый вариант.</span><a class="btn" href="#trades" data-vgo="none">Отметить сделки</a></div></div></div>`;
+ return `<div class="pn c12">${head}<div class="bd"><div class="vgrid">${VERD.map(([k,l,ic])=>{const x=g.get(k);return `<div class="vtile${x?'':' none'}"><span class="vh">${I(ic,16,2)}${l}</span><b class="${x?cls(x.p):''}">${x?smoney(x.p,cents):'—'}</b><span class="vs">${x?`${nTr(x.n)}, винрейт ${pct(wrOf(x),0)}`:'Нет отметок'}</span></div>`}).join('')}</div></div></div>`}
 function grpHTML(ts){const nm=a=>F.market==='all'?a:a.map(x=>({...x,mk:null}));const box=(t,s,a,e)=>`<div class="pn c4"><div class="hd"><div><h2>${t}</h2><div class="sub">${s}</div></div></div><div class="bd">${a.length?divRows(nm(a)):`<div class="empty sm"><span class="sub">${e}</span></div>`}</div></div>`;
  return box('Сетапы','Какие идеи приносят деньги',groupBy(ts,t=>t.setup).sort((x,y)=>y.p-x.p).slice(0,8),'Указывайте сетап в карточке сделки, и здесь появится, какой из них работает.')+
   box('Теги и ошибки','Сначала самые дорогие',groupBy(ts,t=>t.tags||[]).sort((x,y)=>x.p-y.p).slice(0,8),'Отмечайте сделки тегами, например «FOMO» или «по плану».')+
