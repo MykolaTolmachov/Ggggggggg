@@ -59,9 +59,14 @@ Market colors carry identity only. Text never takes a series color; values sit i
 | Command palette | — | open (⌘K / Ctrl+K), arrow navigation, Enter runs |
 | Balance odometer | crypto, gold, all | rest: plain digits; roll: a changed digit becomes a 0–9 strip for 1.1s |
 | Verdict («Почему такой результат») | chips in the trade card (2×2 on desktop), inline select in the trades table, icon-only tag on phones | one per trade; pressing the chosen chip again clears it; empty select reads «Отметить» with a dashed border |
+| Currency switch | `$ / ₴` segmented control beside the balance label, «курс N» link when hryvnias are on | the rate is the user's own and syncs through settings; the choice of currency is per device; amounts are stored and typed in dollars |
 | Trade card walk | ‹ N из M › in the card footer | walks the list the card was opened from; the list is kept as it was, so marking never reshuffles it |
 
 Balance odometer rules: at rest every digit is plain text, so all digits share one baseline and take their real width whatever font has loaded. The cents sit on the main baseline (`align-items: baseline`), never on a hand-tuned margin. A rolling strip moves by `top`, not `transform`, so its last frame is pixel-identical to the resting digit at any screen scale.
+
+Money formatting: dollars put the sign first (`$18 104,32`), hryvnias after a no-break space (`18 104,32 ₴`). Money axes pick round ticks in the currency on screen. Calendar cells drop the hryvnia sign (it stays in screen-reader text) because the month totals above carry the currency.
+
+Trades table: date, instrument, side, «Почему такой результат» and P&L always show; volume from 1000px, entry and exit from 1420px, hold time and note from 1700px, setup and tags from 1900px, so P&L is never pushed off screen.
 
 ## Layout
 - ≥1180px: sidebar 248px + content up to 1720px.
