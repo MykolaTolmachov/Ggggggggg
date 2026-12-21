@@ -532,6 +532,7 @@ svg.spk{width:76px;max-width:100%;height:30px;overflow:visible;display:block}
 .dstrip div{padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--line)}
 .dstrip small{display:block;font-size:12px;color:var(--tx3)}
 .dstrip b{font-size:14.5px;font-weight:600;white-space:nowrap}
+.vcalc{margin:8px 2px 0;font-size:12.5px;color:var(--tx3);line-height:1.45}
 .dsec{margin-top:22px}
 .dsec>h3{font-size:14px;font-weight:600;margin-bottom:10px;color:var(--tx);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .dsec>h3 span{font-weight:500;font-size:12.5px;color:var(--tx3)}
@@ -1592,6 +1593,10 @@ function readForm(root,T){const g=n=>{const el=root.querySelector(`[name="${n}"]
  if(!T.symbol)return 'Укажите инструмент, например BTCUSDT.';if(!T.closedAt)return 'Укажите, когда сделка закрыта.';if(T.pnl==null)return 'Укажите P&L или цены входа, выхода и количество, чтобы его посчитать.';if(T.openedAt&&T.openedAt>T.closedAt)return 'Время открытия получилось позже закрытия.';return ''}
 /* ‹ › in the trade card walk the list the card was opened from; the list is kept as it was, so marking does not reshuffle it */
 const TNAV={ids:[]};
+/* how the volume is made up: quantity × entry price (× 100 oz per lot for gold), shown only when the stored volume really is that */
+function volCalc(T){const q=+T.qty,e=+T.entry,v=+T.volume,g=T.market==='gold';if(PRIV||!(q>0&&e>0&&v>0))return '';if(Math.abs(q*(g?100:1)*e-v)>v*.01)return '';
+ const px=e>=1?NF2.format(e):NFq.format(e);const usd='$'+NF2.format(v);
+ return `<p class="vcalc">Объём считается по цене входа: ${esc(NFq.format(q))} ${g?'лота × 100 унций':esc(base(T.symbol))} × ${esc(px)} = ${usd}${isUAH()?' ≈ '+esc(money(v,false)):''}</p>`}
 function openTrade(id,via){if(!id)return openNewTrade();const t0=S.trades.get(id);if(!t0){toast('Сделка не найдена. Похоже, её уже удалили.',true);return}
  if(!via){const ids=tradeList().map(t=>t.id);TNAV.ids=ids.includes(id)?ids:[]}else TNAV.ids=TNAV.ids.filter(x=>S.trades.has(x));
  const ni=TNAV.ids.indexOf(id),nn=TNAV.ids.length;
@@ -1600,7 +1605,7 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=S.trades.get(id
  const sub=`${T.side==='short'?'Шорт':'Лонг'}, ${(MK[T.market]||'').toLowerCase()}. Закрыта ${fdt(T.closedAt)}`;
  const tags=[...new Set([...(T.tags||[]),...allTags()])].slice(0,16);
  const body=`<div class="pbig ${cls(p)}">${smoney(p)}</div><div class="sub" style="margin-top:6px" id="tRline">${R!=null?`Результат ${R>0?'+':''}${fx(R,1)}R при риске ${money(+T.risk)}`:'Укажите риск ниже, и здесь появится результат в R'}</div>
- <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>Вход → выход</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>
+ <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>Вход → выход</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>${volCalc(T)}
  <div class="dsec"><h3>Почему такой результат<span>одна отметка на сделку</span></h3><div class="chips" id="tVerd" role="group" aria-label="Почему такой результат">${VERD.map(([k,l,ic])=>`<button type="button" data-vd="${k}" aria-pressed="${T.verdict===k}">${I(ic,15,2)}${l}</button>`).join('')}</div></div>
  <div class="dsec"><h3><label for="tNote">Заметка</label></h3><textarea class="in" id="tNote" rows="4" placeholder="Почему вошли, что пошло по плану, что нет" data-autofocus>${esc(T.notes||'')}</textarea></div>
  <div class="dsec"><h3><label for="tSetup">Сетап</label></h3><input class="in" id="tSetup" list="dlSetups" value="${esc(T.setup||'')}" placeholder="Например, пробой уровня" maxlength="60"><datalist id="dlSetups">${allSetups().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
