@@ -64,7 +64,7 @@ Market colors carry identity only. Text never takes a series color; values sit i
 
 Balance odometer rules: at rest every digit is plain text, so all digits share one baseline and take their real width whatever font has loaded. The cents sit on the main baseline (`align-items: baseline`), never on a hand-tuned margin. A rolling strip moves by `top`, not `transform`, so its last frame is pixel-identical to the resting digit at any screen scale.
 
-Money formatting: dollars put the sign first (`$18 104,32`), hryvnias after a no-break space (`18 104,32 ₴`). Money axes pick round ticks in the currency on screen. Calendar cells drop the hryvnia sign (it stays in screen-reader text) because the month totals above carry the currency.
+Money formatting: dollars put the sign first (`$18 104,32`), hryvnias after a no-break space (`18 104,32 ₴`). Every amount shows cents, totals included (a day of trades worth cents must not read as `$0`). Compact `K`/`M` forms appear only in chart labels and calendar cells, and only from 1 000 up; below that they keep cents too. Axis ticks take as many decimals as their step needs. A value too long for its box (calendar cells, week totals, account cards) shrinks to fit instead of being cut off with an ellipsis. Money axes pick round ticks in the currency on screen. Calendar cells drop the hryvnia sign (it stays in screen-reader text) because the month totals above carry the currency.
 
 Trades table: date, instrument, side, «Почему такой результат» and P&L always show; volume from 1000px, entry and exit from 1420px, hold time and note from 1700px, setup and tags from 1900px, so P&L is never pushed off screen.
 
