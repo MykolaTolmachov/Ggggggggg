@@ -239,6 +239,8 @@ svg .el{font:600 12px var(--fu)!important;fill:var(--tx)!important;paint-order:s
 .ring{flex:none;display:block}
 .ring circle{fill:none;stroke-width:4}
 .ring .bg{stroke:var(--s3)}
+.ring .gh{stroke:var(--up);opacity:.5;stroke-linecap:round}
+.pace.down .ring .gh{stroke:var(--dn)}
 .ring .fg{stroke:var(--up);stroke-linecap:round;transition:stroke-dashoffset .9s var(--e)}
 .pfbar{display:flex;gap:2px;height:6px;border-radius:99px;overflow:hidden;margin:2px 0 8px}
 .pfbar i{display:block;height:100%;transition:flex-grow .7s var(--e)}
@@ -262,6 +264,12 @@ svg.spk{width:76px;max-width:100%;height:30px;overflow:visible;display:block}
 .goal{display:flex;align-items:center;gap:12px}
 .goal .gt{display:flex;flex-direction:column;gap:1px;font-size:12.5px;color:var(--tx2);min-width:0}
 .goal .gt b{font:500 15px var(--fd);color:var(--tx);letter-spacing:-.02em;white-space:nowrap}
+.pacer{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.tsec h3.ph{flex-wrap:wrap;gap:2px 8px}
+/* two rings side by side need about 340px; in a narrower panel they stack instead of shrinking the sums */
+#todayP{container-type:inline-size}
+@container (max-width:340px){.goalr,.pacer{grid-template-columns:minmax(0,1fr)}}
+.pace p{margin:9px 0 0;font-size:12.5px;line-height:1.45;color:var(--tx3)}
 .tsec{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .tsec h3{font-size:13.5px;font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .tsec h3 span{font-weight:500;color:var(--tx3);font-size:12.5px}
@@ -693,7 +701,7 @@ details.det .fg{margin-top:14px}
  .tr{padding:11px 14px;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}.tr .vol{display:none}
  .coach .out{max-height:none}
  .tsum b{font-size:15px}.tsum div{padding:12px 14px}
- .goalr{grid-template-columns:minmax(0,1fr)}
+ .goalr,.pacer{grid-template-columns:minmax(0,1fr)}
  .drow{grid-template-columns:minmax(0,1fr) 56px auto}
  .spec span{white-space:normal}
  .tfl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}.tfl>*{flex:none}
@@ -1296,7 +1304,7 @@ function avatar(t){const b=base(t.symbol);return `<span class="av ${t.market==='
 const sidePill=s=>`<span class="pill ${s==='short'?'short':'long'}">${s==='short'?'Шорт':'Лонг'}</span>`;
 function trRow(t,o={}){const p=+t.pnl||0;const d=tc(t);const h=holdMin(t);
  return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}${vTag(t)}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${money(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
-function ring(r,size=44,sw=4,color){const R=(size-sw)/2,C=2*Math.PI*R;const v=Math.max(0,Math.min(1,isFinite(r)?r:0));const c=size/2;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="bg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}"/><circle class="fg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-v)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"${color?` style="stroke:${color}"`:''}/></svg>`}
+function ring(r,size=44,sw=4,color,ghost){const R=(size-sw)/2,C=2*Math.PI*R;const cl=x=>Math.max(0,Math.min(1,isFinite(x)?x:0)),v=cl(r),gv=ghost==null?0:cl(ghost);const c=size/2;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="bg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}"/>${gv>0?`<circle class="gh" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-gv)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"/>`:''}<circle class="fg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-v)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"${color?` style="stroke:${color}"`:''}/></svg>`}
 function meter(label,val,r,kind){return `<div class="meter"><div class="mt"><span>${esc(label)}</span><b>${val}</b></div><div class="bar"><i class="${kind}" style="width:${Math.max(r>0?3:0,Math.min(100,r*100)).toFixed(1)}%"></i></div></div>`}
 function md(s){const out=[];let list=null;const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1$2').replace(/`([^`]+)`/g,'$1');
  const close=()=>{if(list){out.push(`</${list}>`);list=null}};
@@ -1462,6 +1470,25 @@ function spark(pts,net){if(pts.length<2)return '';const w=76,h=30;const lo=Math.
 
 /* today */
 function sumP(ts){return ts.reduce((a,t)=>a+(+t.pnl||0),0)}
+/* Pace: the average result of a finished day over the last 4 weeks (whole weeks keep weekdays in balance), counted from the first trade
+   in the journal, so days before it do not dilute the average. Today is left out until it ends. Weekends count only for those who trade on them. */
+function paceNow(){const all=allTrades(),t0=today();let first=null;for(const t of all){const d=tc(t);if(d&&(!first||d<first))first=d}
+ if(!first)return null;const f0=new Date(first);f0.setHours(0,0,0,0);const lim=addD(t0,-28),a=f0>lim?f0:lim;if(a>=t0)return null;
+ const win=inRange(all,[a,t0]);if(!win.length)return null;
+ const wknd=inRange(all,[a,addD(t0,1)]).some(t=>dowi(tc(t))>=5),ok=d=>wknd||dowi(d)<5;
+ let n=0;for(let d=a;d<t0;d=addD(d,1))if(ok(d))n++;
+ return n?{day:Math.round(sumP(win)/n*100)/100,n,ok,wknd}:null}
+/* days left until the end of the period, the rest of today included, to a tenth: the same number is shown and used in the sum */
+function daysLeft(end,ok){const now=new Date(),t0=today();let r=ok(t0)?1-(now-t0)/864e5:0;for(let d=addD(t0,1);d<end;d=addD(d,1))if(ok(d))r++;return Math.max(0,Math.round(r*10)/10)}
+function paceHTML(){const g=S.settings.goals;if(!(g.week>0||g.month>0))return '';const pc=paceNow(),t=today(),m0=monday(t);
+ if(!pc)return '<div class="tsec"><h3>В таком темпе</h3><p class="sub">Здесь появится прогноз на неделю и месяц, когда закончится хотя бы один день со сделками.</p></div>';
+ const dn=n=>pc.wknd?(Number.isInteger(n)?nDays(n):NF1.format(n)+' дня'):(Number.isInteger(n)?n+' '+plural(n,'рабочий день','рабочих дня','рабочих дней'):NF1.format(n)+' рабочего дня');
+ const item=(lbl,a,b,goal)=>{if(!(goal>0))return '';const cur=Math.round(sumP(inRange(allTrades(),[a,b]))*100)/100,left=daysLeft(b,pc.ok),fc=cur+pc.day*left,miss=goal-cur;
+  const note=miss<=0?`Цель уже выполнена. ${left>=1?'Осталось '+dn(left):'Осталось меньше дня'}`:left<1?`Осталось меньше дня. До цели ещё ${money(miss)}`:`Осталось ${dn(left)}. ${fc>=goal?'Темпа хватает: до цели':'До цели'} нужно по ${money(miss/left)} в день`;
+  /* bright arc: already earned; pale arc: what the pace adds (or, in red, takes away) */
+  const lo=Math.min(cur,fc),hi=Math.max(cur,fc);
+  return `<div class="pace${fc<cur?' down':''}"><div class="goal">${ring(lo/goal,44,4,null,hi/goal)}<div class="gt"><span>${lbl}</span><b>${smoney(fc)}</b><span>${pct(Math.max(0,fc/goal),0)} цели</span></div></div><p>${note}</p></div>`};
+ return `<div class="tsec"><h3 class="ph">В таком темпе<span>${smoney(pc.day)} в день, среднее за ${dn(pc.n)}</span></h3><div class="pacer">${item('К концу недели',m0,addD(m0,7),+g.week)}${item('К концу месяца',new Date(t.getFullYear(),t.getMonth(),1),new Date(t.getFullYear(),t.getMonth()+1,1),+g.month)}</div></div>`}
 function renderToday(){const k=ymd(today());const ts=dayTrades(k,'all');const p=sumP(ts);const g=S.settings.goals;const day=S.days.get(k);const rules=S.settings.rules;
  let h=`<div class="hd"><div><h2>Сегодня</h2><div class="sub">${cap(DOWL[dowi(today())])}, ${fdateL(today())}</div></div><button class="lnk" type="button" data-day="${k}">Дневник дня</button></div><div class="bd">`;
  h+=`<div class="tdv"><b class="${cls(p)}">${ts.length?smoney(p,false):zero()}</b><span class="mute">${ts.length?nTr(ts.length):'Сделок пока нет'}</span></div>`;
@@ -1475,10 +1502,10 @@ function renderToday(){const k=ymd(today());const ts=dayTrades(k,'all');const p=
  else if(l2)h+=`<div class="alert w">${I('alert',18)}<span>Два убытка подряд. Хороший момент для перерыва.</span></div>`;
  if(g.week>0||g.month>0){const wp=sumP(inRange(allTrades(),[monday(today()),addD(monday(today()),7)]));const t=today();const mp=sumP(inRange(allTrades(),[new Date(t.getFullYear(),t.getMonth(),1),new Date(t.getFullYear(),t.getMonth()+1,1)]));
   const gi=(lbl,v,goal)=>goal>0?`<div class="goal">${ring(v/goal,44,4,v<0?'var(--dn)':null)}<div class="gt"><span>${lbl}</span><b class="${cls(v)}">${smoney(v,false)}</b><span>из ${money(goal,false)}, ${pct(Math.max(0,v/goal),0)}</span></div></div>`:'';
-  h+=`<div class="goalr">${gi('Цель недели',wp,g.week)}${gi('Цель месяца',mp,g.month)}</div>`}
+  h+=`<div class="goalr">${gi('Цель недели',wp,g.week)}${gi('Цель месяца',mp,g.month)}</div>`+paceHTML()}
  if(rules.length){const ok=rules.filter(r=>day&&day.rules&&day.rules[r.id]).length;h+=`<div class="tsec"><h3>Правила дня<span>${ok} из ${rules.length}</span></h3><div class="chips" data-rules="${k}">${rules.map(r=>{const on=!!(day&&day.rules&&day.rules[r.id]);return `<button type="button" data-rule="${esc(r.id)}" aria-pressed="${on}">${on?I('check',14,2.4):''}${esc(r.text)}</button>`}).join('')}</div></div>`}
  if(!g.dayLoss&&!g.maxTrades&&!g.week&&!g.month&&!rules.length)h+=`<div class="tsec"><p class="sub">Задайте лимит убытка, цели и правила, и здесь появится контроль дня.</p><a class="btn sm" href="#goals" style="margin-top:12px">Настроить цели</a></div>`;
- $('todayP').innerHTML=h+'</div>'}
+ $('todayP').innerHTML=h+'</div>';fitSoon($('todayP'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rule]');if(!b)return;const box=b.closest('[data-rules]');if(!box)return;const k=box.dataset.rules;const day=clone(S.days.get(k)||{id:k});day.rules=day.rules||{};const on=day.rules[b.dataset.rule]=!day.rules[b.dataset.rule];b.setAttribute('aria-pressed',String(on));b.innerHTML=(on?I('check',14,2.4):'')+esc((S.settings.rules.find(r=>r.id===b.dataset.rule)||{text:b.textContent}).text);const cnt=box.parentElement&&box.parentElement.querySelector('h3>span');if(cnt)cnt.textContent=qa('[data-rule][aria-pressed=true]',box).length+' из '+qa('[data-rule]',box).length;put('days',day)});
 
 /* recent & symbols */
@@ -1659,7 +1686,7 @@ segOn('cMode',v=>{CAL.mode=v;CAL.anim=true;renderCalendar()});
 /* measured on the text itself: scrollWidth rounds to whole pixels and misses text that is a fraction too wide, which still gets an ellipsis */
 function textW(el){const r=document.createRange();let w=0;for(const n of el.childNodes)if(n.nodeType===3){r.selectNodeContents(n);w+=r.getBoundingClientRect().width}return w}
 function fitText(els,min=8){els.forEach(el=>{el.style.fontSize='';const box=el.getBoundingClientRect().width;if(!box)return;let fs=parseFloat(getComputedStyle(el).fontSize)||14,i=0;while(textW(el)>box-.3&&fs>min&&i++<24){fs-=.5;el.style.fontSize=fs+'px'}})}
-const FIT='.day .p,.wkc b,.ym .h b,.acct b';
+const FIT='.day .p,.wkc b,.ym .h b,.acct b,.goal .gt b';
 function fitSoon(root){requestAnimationFrame(()=>fitText(qa(FIT,root||document)))}
 function renderCalendar(){segSync('cMode',CAL.mode);const dm=dayMap();const anim=CAL.anim&&!RM;CAL.anim=false;const main=$('calMain');
  $('cPrev').innerHTML=I('left',20);$('cNext').innerHTML=I('right',20);
@@ -2083,7 +2110,7 @@ function renderGoals(){
  if(g.month>0)gp+=goalM(cap(MON[t0.getMonth()]),sumP(inR(new Date(t0.getFullYear(),t0.getMonth(),1),t1)),g.month);
  if(g.dayLoss>0){const u=Math.max(0,-sumP(inR(t0,t1))),r=u/g.dayLoss;gp+=meter('Убыток сегодня',`${money(u,false)} из ${money(g.dayLoss,false)}`,r,r>=1?'bad':r>=.7?'w':'ok')}
  if(g.maxTrades>0){const n=inR(t0,t1).length,r=n/g.maxTrades;gp+=meter('Сделок сегодня',`${n} из ${g.maxTrades}`,r,r>1?'bad':r>=1?'w':'ok')}
- $('gProg').innerHTML=`<h3>Прогресс сейчас</h3>`+(gp||`<p class="sub">Задайте цель или лимит, и здесь будет видно, сколько осталось.</p>`);
+ $('gProg').innerHTML=`<h3>Прогресс сейчас</h3>`+(gp||`<p class="sub">Задайте цель или лимит, и здесь будет видно, сколько осталось.</p>`)+paceHTML();fitSoon($('gProg'));
  const rs=S.settings.rules;
  $('rList').innerHTML=rs.length?rs.map(r=>`<div class="rl">${I('check',16,2.2)}<span>${esc(r.text)}</span><button class="btn icon ghost sm" type="button" data-rdel="${esc(r.id)}" aria-label="${esc('Удалить правило: '+r.text)}">${I('trash',16)}</button></div>`).join(''):`<div class="empty sm"><span class="sub">Правил пока нет. Запишите свои или начните с готовых ниже.</span></div>`;
  const have=new Set(rs.map(r=>r.text.trim().toLowerCase()));
