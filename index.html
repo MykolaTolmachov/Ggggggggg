@@ -197,6 +197,15 @@ button.acct:hover{border-color:rgba(255,255,255,.2)}
 .vsel:focus-visible{outline:2px solid rgba(243,241,234,.85);outline-offset:2px}
 .vsel option{background:#161722;color:var(--tx)}
 .tt td.vd{cursor:default}
+/* positions: how many trades were closed together, and the list of them */
+.xn{font:600 11.5px/1 var(--fu);font-style:normal;color:var(--tx2);background:var(--s3);border-radius:999px;padding:3px 7px;margin-left:7px;letter-spacing:0;vertical-align:1px}
+.parts{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0}
+.part{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(76px,auto);gap:14px;align-items:center;width:100%;min-height:44px;padding:8px 14px;font-size:13.5px;color:var(--tx2);cursor:pointer;font-variant-numeric:tabular-nums}
+.part+.part{border-top:1px solid var(--line)}
+.part:hover{background:rgba(255,255,255,.03)}
+.part:focus-visible{outline:2px solid rgba(243,241,234,.85);outline-offset:-2px;border-radius:12px}
+.part .q{color:var(--tx3)}.part b{text-align:right;font-weight:600}
+.jn{font-size:13px;color:var(--tx2);font-weight:500}
 @media (min-width:861px){#tVerd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#tVerd button{justify-content:flex-start}}
 .tnav{display:flex;align-items:center;gap:2px}
 .tnav span{font-size:13px;color:var(--tx3);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
@@ -790,7 +799,7 @@ details.det .fg{margin-top:14px}
    <div class="pn tsum" id="tSum"></div>
    <div class="bulk" id="bulk" hidden></div>
    <div class="pn" id="tWrap"><table class="tt" id="tTable"></table><div class="tcards" id="tCards"></div></div>
-   <div class="tfoot"><span id="tCount"></span><button class="btn sm" id="tMore" type="button" hidden>Показать ещё</button></div>
+   <div class="tfoot"><span id="tCount"></span><label class="ckl jn"><input type="checkbox" class="ck" id="joinCk"><span>Закрытые в одно время считать одной сделкой</span></label><button class="btn sm" id="tMore" type="button" hidden>Показать ещё</button></div>
   </section>
 
   <section class="view" id="v-calendar" aria-labelledby="pTitle">
@@ -1042,7 +1051,7 @@ function logo(){const n=++LOGO_N;return `<svg viewBox="0 0 40 40" aria-hidden="t
 
 /* ================= store ================= */
 const KINDS=['trades','days','flows','snaps','reviews','shots'];
-const DEF=()=>({startCrypto:0,startGold:0,startAll:0,goals:{month:0,week:0,dayLoss:0,maxTrades:0},rules:[]});
+const DEF=()=>({join:true,startCrypto:0,startGold:0,startAll:0,goals:{month:0,week:0,dayLoss:0,maxTrades:0},rules:[]});
 const norm=o=>{const d=DEF();o=o||{};return {...d,...o,goals:{...d.goals,...(o.goals||{})},rules:Array.isArray(o.rules)?o.rules.filter(r=>r&&r.id&&r.text):[]}};
 const S={mode:'local',demo:false,settings:DEF(),cloud:{},cloudSet:null,root:null,setDoc:null,assets:null,localDump:null};
 KINDS.forEach(k=>{S[k]=new Map();S.cloud[k]=new Map()});
@@ -1059,7 +1068,12 @@ let demoTold=false;
 function demoNote(){if(demoTold)return;demoTold=true;toast('Это пример: правки в нём не сохраняются. Загрузите свои скрины, и дневник станет вашим.')}
 function cloudErr(e){toast(e&&e.code==='quota_exceeded'?'Хранилище заполнено. Удалите старые скрины или записи.':'Не удалось сохранить в облако: '+((e&&(e.message||e.code))||'нет связи'),true)}
 async function put(kind,obj){obj=clone(obj);if(isDemoObj(kind,obj)){S[kind].set(obj.id,obj);bump();renderAll();demoNote();return}exitDemo();S[kind].set(obj.id,obj);bump();saveLocal();renderAll();if(S.mode==='cloud'){try{await S.root.collection(kind).doc(obj.id).set(obj)}catch(e){cloudErr(e)}}}
-async function putMany(kind,arr,quiet){if(!arr.length)return;exitDemo();arr=arr.map(clone);arr.forEach(o=>S[kind].set(o.id,o));bump();saveLocal();if(!quiet)renderAll();if(S.mode==='cloud'){for(const o of arr){try{await S.root.collection(kind).doc(o.id).set(o)}catch(e){cloudErr(e);break}}}}
+/* Many documents are written one by one, and every write brings a snapshot with only part of them. Until the last one is through, snapshots are
+   read with the finished state laid on top, so a position being split or deleted does not fall apart and come back on screen. */
+const PEND=new Map();
+function hold(kind,list){list.forEach(([id,o])=>PEND.set(kind+'/'+id,o));return()=>setTimeout(()=>list.forEach(([id,o])=>{if(PEND.get(kind+'/'+id)===o)PEND.delete(kind+'/'+id)}),1500)}
+function overlay(kind,m){for(const [k,o] of PEND){const i=k.indexOf('/');if(k.slice(0,i)!==kind)continue;if(o)m.set(k.slice(i+1),o);else m.delete(k.slice(i+1))}return m}
+async function putMany(kind,arr,quiet){if(!arr.length)return;exitDemo();arr=arr.map(clone);arr.forEach(o=>S[kind].set(o.id,o));bump();saveLocal();if(!quiet)renderAll();if(S.mode==='cloud'){const done=hold(kind,arr.map(o=>[o.id,o]));for(const o of arr){try{await S.root.collection(kind).doc(o.id).set(o)}catch(e){cloudErr(e);break}}done()}}
 async function del(kind,id){if(S.demo){S[kind].delete(id);bump();renderAll();return}S[kind].delete(id);bump();saveLocal();renderAll();if(S.mode==='cloud'){try{await S.root.collection(kind).doc(id).delete()}catch(e){cloudErr(e)}}}
 async function updSettings(fn){exitDemo();fn(S.settings);S.settings=norm(S.settings);bump();saveLocal();renderAll();if(S.mode==='cloud'){try{await S.setDoc.set(clone(S.settings))}catch(e){cloudErr(e)}}}
 function setSync(t,on){const s=$('sync');s.classList.toggle('on',!!on);s.querySelector('span').textContent=t;s.title=S.mode==='cloud'?'Дневник хранится в вашем личном хранилище Claude: виден только вам, открывается с любого устройства':'Дневник хранится только в этом браузере. Время от времени скачивайте резервную копию.'}
@@ -1079,7 +1093,7 @@ async function initCloud(){
   renderAll()};
  const timer=setTimeout(()=>{if(ready)return;setSync('Нет связи с облаком',false);if(KINDS.some(k=>S.cloud[k].size))settle()},10000);
  const check=()=>{if(ready||!KINDS.every(k=>fresh[k])||!fresh.settings)return;clearTimeout(timer);setSync('Синхронизировано',true);settle()};
- KINDS.forEach(k=>{S.root.collection(k).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>{const o=d.data();if(o)m.set(d.id,{...o,id:d.id})});S.cloud[k]=m;if(!snap.metadata||!snap.metadata.fromCache)fresh[k]=1;
+ KINDS.forEach(k=>{S.root.collection(k).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>{const o=d.data();if(o)m.set(d.id,{...o,id:d.id})});overlay(k,m);S.cloud[k]=m;if(!snap.metadata||!snap.metadata.fromCache)fresh[k]=1;
    if(ready){if(S.demo&&m.size){S.demo=false;$('demo').hidden=true;$('migr').hidden=true;adoptCloud()}else if(!S.demo){S[k]=m;bump()}schedule()}else check()},()=>{clearTimeout(timer);setSync('Облако недоступно',false)})});
  S.setDoc.onSnapshot(s=>{S.cloudSet=s.exists?s.data():null;if(!s.metadata||!s.metadata.fromCache)fresh.settings=1;if(ready&&!S.demo&&S.cloudSet){S.settings=norm(S.cloudSet);bump();schedule()}else if(!ready)check()},()=>{fresh.settings=1;check()});
 }
@@ -1128,7 +1142,38 @@ const marketName=(m=F.market)=>m==='all'?'Крипта и золото':MK[m];
 const tc=t=>parseL(t.closedAt||t.openedAt);
 const holdMin=t=>{const a=parseL(t.openedAt),b=parseL(t.closedAt);if(!a||!b)return null;const m=(b-a)/6e4;return m>=0?m:null};
 let memoAll={v:-1,a:[]};
-function allTrades(){if(memoAll.v===VER)return memoAll.a;const a=[...S.trades.values()].filter(t=>tc(t)).sort((x,y)=>tc(x)-tc(y));memoAll={v:VER,a};return a}
+/* Positions. Storage keeps every trade as it was on the screenshot; the journal shows and counts trades of one instrument and side that were
+   closed together as one position with one P&L. Closed together means within 10 seconds when seconds are known, otherwise in the same minute.
+   t.pos overrides that by hand: '-' keeps a trade on its own, any other value is the id of a group the user made. */
+const ctm=t=>+tc(t)+(t.cs||0)*1e3;
+const looseTime=t=>!!t.est||(t.cs==null&&/T00:00/.test(String(t.closedAt||t.openedAt||'')));
+const together=(a,b)=>a.cs!=null&&b.cs!=null?Math.abs(ctm(a)-ctm(b))<=1e4:String(a.closedAt||a.openedAt).slice(0,16)===String(b.closedAt||b.openedAt).slice(0,16);
+function positions(raw){const by=new Map(),out=[],add=(k,t)=>{const a=by.get(k);if(a)a.push(t);else by.set(k,[t])};
+ for(const t of raw){if(t.pos==='-'||(!t.pos&&(S.settings.join===false||looseTime(t))))out.push(t);else add(t.pos?'#'+t.pos:[t.market,t.symbol,t.side].join('|'),t)}
+ for(const [k,a] of by){a.sort((x,y)=>ctm(x)-ctm(y));if(k[0]==='#'){out.push(mkPos(a));continue}
+  let g=[a[0]];for(let i=1;i<a.length;i++){if(together(a[i-1],a[i]))g.push(a[i]);else{out.push(mkPos(g));g=[a[i]]}}out.push(mkPos(g))}
+ return out.sort((x,y)=>ctm(x)-ctm(y))}
+function mkPos(a){if(a.length===1)return a[0];
+ const parts=[...a].sort((x,y)=>x.id<y.id?-1:1),last=a[a.length-1],l=parts[0];
+ const sum=f=>{const v=parts.map(t=>num(t[f])).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0):null};
+ const avg=f=>{const v=parts.filter(t=>num(t[f])!=null);if(!v.length)return null;const w=v.every(t=>+t.qty>0)?t=>+t.qty:()=>1,W=v.reduce((x,t)=>x+w(t),0);return +(v.reduce((x,t)=>x+t[f]*w(t),0)/W).toPrecision(9)};
+ const one=f=>{const v=new Set(parts.map(t=>t[f]));return v.size===1?[...v][0]:null},first=f=>(parts.find(t=>t[f])||{})[f]||'';
+ const op=parts.map(t=>t.openedAt).filter(Boolean).sort()[0]||null,q=sum('qty');
+ return{id:'g:'+l.id,parts,market:l.market,symbol:l.symbol,side:l.side,openedAt:op,closedAt:last.closedAt||last.openedAt,cs:last.cs==null?null:last.cs,
+  entry:avg('entry'),exit:avg('exit'),qty:q==null?null:+q.toPrecision(12),volume:sum('volume'),leverage:one('leverage'),fee:sum('fee'),pnl:sum('pnl')||0,risk:sum('risk'),
+  tags:[...new Set(parts.flatMap(t=>t.tags||[]))],notes:[...new Set(parts.map(t=>t.notes).filter(Boolean))].join('\n'),setup:first('setup'),emotion:first('emotion'),rating:+first('rating')||0,verdict:first('verdict'),shotId:first('shotId')||null}}
+function allTrades(){if(memoAll.v===VER)return memoAll.a;const a=positions([...S.trades.values()].filter(t=>tc(t)));const m=new Map();for(const t of a){m.set(t.id,t);if(t.parts)for(const x of t.parts)m.set(x.id,t)}memoAll={v:VER,a,m};return a}
+/* a journal entry by its own id or by the id of any trade inside it */
+const tradeById=id=>{allTrades();return memoAll.m.get(id)||S.trades.get(id)||null};
+const rawOf=t=>t.parts?t.parts.map(x=>S.trades.get(x.id)).filter(Boolean):[S.trades.get(t.id)].filter(Boolean);
+/* Marks, notes and tags of a position live on its first trade. Returns only the trades that have to change. */
+function posEdits(T){if(!T.parts)return[T];const raw=rawOf(T),out=[];
+ raw.forEach((t,i)=>{const x=clone(t);let ch=false;const set=(f,v,empty)=>{const has=Array.isArray(x[f])?x[f].length:x[f];if(i===0?JSON.stringify(x[f]||empty)!==JSON.stringify(v||empty):has){x[f]=i===0?v:empty;ch=true}};
+  set('notes',T.notes,'');set('setup',T.setup,'');set('emotion',T.emotion,'');set('verdict',T.verdict,'');set('rating',T.rating,0);set('tags',T.tags,[]);set('risk',T.risk,null);if(ch)out.push(x)});return out}
+function saveRaw(arr){if(!arr.length)return;if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote();return}return putMany('trades',arr)}
+const savePos=T=>saveRaw(posEdits(T));
+async function delRaw(arr){arr.forEach(t=>S.trades.delete(t.id));bump();if(S.demo){renderAll();return}saveLocal();renderAll();if(S.mode==='cloud'){const done=hold('trades',arr.map(t=>[t.id,null]));for(const t of arr){try{await S.root.collection('trades').doc(t.id).delete()}catch(e){cloudErr(e);break}}done()}}
+const joinedN=t=>t.parts?`<i class="xn" title="${esc(`Одна позиция: ${nTr(t.parts.length)}, закрытых вместе`)}"><span class="sr">, позиция из ${t.parts.length} ${plural(t.parts.length,'сделки','сделок','сделок')}</span><span aria-hidden="true">×${t.parts.length}</span></i>`:'';
 const byMarket=(ts,m=F.market)=>m==='all'?ts:ts.filter(t=>t.market===m);
 function inRange(ts,[a,b]){return ts.filter(t=>{const d=tc(t);return(!a||d>=a)&&(!b||d<b)})}
 const filtered=()=>inRange(byMarket(allTrades()),periodRange());
@@ -1303,7 +1348,7 @@ document.addEventListener('keydown',e=>{
 function avatar(t){const b=base(t.symbol);return `<span class="av ${t.market==='gold'?'au':'cr'}${b.length>=5?' l5':b.length>=4?' l4':''}" aria-hidden="true">${esc(b)}</span>`}
 const sidePill=s=>`<span class="pill ${s==='short'?'short':'long'}">${s==='short'?'Шорт':'Лонг'}</span>`;
 function trRow(t,o={}){const p=+t.pnl||0;const d=tc(t);const h=holdMin(t);
- return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}${vTag(t)}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${money(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
+ return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}${joinedN(t)}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}${vTag(t)}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${money(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
 function ring(r,size=44,sw=4,color,ghost){const R=(size-sw)/2,C=2*Math.PI*R;const cl=x=>Math.max(0,Math.min(1,isFinite(x)?x:0)),v=cl(r),gv=ghost==null?0:cl(ghost);const c=size/2;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="bg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}"/>${gv>0?`<circle class="gh" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-gv)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"/>`:''}<circle class="fg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-v)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"${color?` style="stroke:${color}"`:''}/></svg>`}
 function meter(label,val,r,kind){return `<div class="meter"><div class="mt"><span>${esc(label)}</span><b>${val}</b></div><div class="bar"><i class="${kind}" style="width:${Math.max(r>0?3:0,Math.min(100,r*100)).toFixed(1)}%"></i></div></div>`}
 function md(s){const out=[];let list=null;const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1$2').replace(/`([^`]+)`/g,'$1');
@@ -1565,7 +1610,7 @@ function tradeList(){let ts=filtered();const q=TV.q.trim().toLowerCase();
  const key={date:t=>+tc(t),symbol:t=>String(t.symbol||''),volume:t=>+t.volume||0,hold:t=>{const h=holdMin(t);return h==null?-1:h},pnl:t=>+t.pnl||0}[TV.sort]||(t=>+tc(t));
  return [...ts].sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:0)*TV.dir})}
 function rowHTML(t){const p=+t.pnl||0;const d=tc(t);const R=+t.risk>0?p/+t.risk:null;const sel=TV.sel.has(t.id);const has=v=>v!=null&&v!=='';
- return `<tr data-trade="${esc(t.id)}"${sel?' class="sel"':''}><td><input type="checkbox" class="ck" data-ck="${esc(t.id)}" aria-label="Выбрать ${esc(t.symbol||'сделку')}, ${esc(fdt(t.closedAt))}"${sel?' checked':''}></td><td class="dt"><b>${fdate(d)}</b><span>${ftime(d)}</span></td><td><button class="rowbtn sym" type="button" data-trade="${esc(t.id)}">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${MK[t.market]||''}</span></span></button></td><td>${sidePill(t.side)}</td><td class="num c-vo">${+t.volume?money(+t.volume,false):'—'}</td><td class="c-ee">${has(t.entry)?esc(fpx(+t.entry))+' → '+(has(t.exit)?esc(fpx(+t.exit)):'—'):'—'}</td><td class="c-ho">${fdur(holdMin(t))}</td><td class="c-tg"><div class="tgw">${t.setup?`<span class="tag su">${esc(t.setup)}</span>`:''}${(t.tags||[]).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></td><td class="c-nt nt">${esc(t.notes||'')}</td><td class="vd">${verdSel(t)}</td><td class="num"><span class="pl ${cls(p)}">${smoney(p)}${R!=null?`<small>${R>0?'+':''}${fx(R,1)}R</small>`:''}</span></td></tr>`}
+ return `<tr data-trade="${esc(t.id)}"${sel?' class="sel"':''}><td><input type="checkbox" class="ck" data-ck="${esc(t.id)}" aria-label="Выбрать ${esc(t.symbol||'сделку')}, ${esc(fdt(t.closedAt))}"${sel?' checked':''}></td><td class="dt"><b>${fdate(d)}</b><span>${ftime(d)}</span></td><td><button class="rowbtn sym" type="button" data-trade="${esc(t.id)}">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}${joinedN(t)}</b><span>${MK[t.market]||''}</span></span></button></td><td>${sidePill(t.side)}</td><td class="num c-vo">${+t.volume?money(+t.volume,false):'—'}</td><td class="c-ee">${has(t.entry)?esc(fpx(+t.entry))+' → '+(has(t.exit)?esc(fpx(+t.exit)):'—'):'—'}</td><td class="c-ho">${fdur(holdMin(t))}</td><td class="c-tg"><div class="tgw">${t.setup?`<span class="tag su">${esc(t.setup)}</span>`:''}${(t.tags||[]).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></td><td class="c-nt nt">${esc(t.notes||'')}</td><td class="vd">${verdSel(t)}</td><td class="num"><span class="pl ${cls(p)}">${smoney(p)}${R!=null?`<small>${R>0?'+':''}${fx(R,1)}R</small>`:''}</span></td></tr>`}
 function renderTrades(){
  const bs=byMarket(allTrades());const syms=[...new Set(bs.map(t=>t.symbol).filter(Boolean))].sort();const tags=[...new Set(bs.flatMap(t=>t.tags||[]))].sort();
  if(TV.sym&&!syms.includes(TV.sym))TV.sym='';if(TV.tag&&!tags.includes(TV.tag))TV.tag='';
@@ -1576,7 +1621,8 @@ function renderTrades(){
  segSync('fSide',TV.side);segSync('fRes',TV.res);if(document.activeElement!==$('q'))$('q').value=TV.q;
  const ts=tradeList();const st=stats(ts);
  $('tSum').innerHTML=[['Сделок',String(st.n)],['P&L',st.n?smoney(st.net,false):zero(),cls(st.net)],['Винрейт',pct(st.wr,0)],['Средний объём',st.avgVol?money(st.avgVol,false):'—'],['Комиссии',st.fees?money(st.fees,false):'—']].map(x=>`<div><small>${x[0]}</small><b class="${x[2]||''}">${x[1]}</b></div>`).join('');
- for(const id of [...TV.sel])if(!S.trades.has(id))TV.sel.delete(id);
+ for(const id of [...TV.sel]){const t=tradeById(id);if(!t||t.id!==id)TV.sel.delete(id)}
+ $('joinCk').checked=S.settings.join!==false;
  const shown=ts.slice(0,TV.lim);const allSel=shown.length>0&&shown.every(t=>TV.sel.has(t.id));
  const th=(k,l,c='')=>k?`<th class="${c}${TV.sort===k?' on':''}" aria-sort="${TV.sort===k?(TV.dir<0?'descending':'ascending'):'none'}"><button type="button" data-k="${k}">${l}<span aria-hidden="true">${TV.sort===k?(TV.dir<0?' ↓':' ↑'):''}</span></button></th>`:`<th class="${c}">${l}</th>`;
  const anyF=TV.q||TV.side||TV.res||TV.sym||TV.tag||TV.vf;
@@ -1586,17 +1632,21 @@ function renderTrades(){
  $('tCount').textContent=ts.length>shown.length?`Показано ${shown.length} из ${ts.length}`:ts.length?nTr(ts.length)+' '+periodName():'';$('tMore').hidden=ts.length<=shown.length;
  renderBulk()}
 function renderBulk(){const bk=$('bulk');if(!TV.sel.size){bk.hidden=true;return}
- if(!bk.dataset.b){bk.dataset.b=1;bk.innerHTML=`<b id="bkN"></b><input class="in sm" id="bkTag" placeholder="Тег для выбранных" aria-label="Тег для выбранных сделок" list="dlTags" style="width:190px"><datalist id="dlTags"></datalist><button class="btn sm" type="button" id="bkTagB">${I('tag',15)}Добавить тег</button><select class="in sm" id="bkVerd" aria-label="Почему такой результат у выбранных сделок"><option value="">Почему такой результат…</option>${VERD.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}<option value="-">Снять отметку</option></select><button class="btn sm danger" type="button" id="bkDel">${I('trash',15)}Удалить</button><button class="btn sm ghost" type="button" id="bkX">Снять выделение</button>`;
-  $('bkTagB').onclick=()=>{const tg=$('bkTag').value.trim();if(!tg){$('bkTag').focus();return}const arr=[...TV.sel].map(id=>S.trades.get(id)).filter(Boolean).map(t=>{const x=clone(t);x.tags=[...new Set([...(x.tags||[]),tg])];return x});if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote()}else putMany('trades',arr);$('bkTag').value='';toast(`Тег «${tg}» добавлен к ${nTr(arr.length)}`)};
-  $('bkVerd').onchange=()=>{const v=$('bkVerd').value;if(!v)return;$('bkVerd').value='';const nv=VL[v]?v:'';const arr=[...TV.sel].map(id=>S.trades.get(id)).filter(Boolean).map(t=>{const x=clone(t);x.verdict=nv;TV.keep.add(x.id);return x});if(!arr.length)return;if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote()}else putMany('trades',arr);toast(nv?`Отмечено «${VL[nv]}»: ${nTr(arr.length)}`:`Отметка снята: ${nTr(arr.length)}`)};
-  $('bkDel').onclick=async()=>{const arr=[...TV.sel].map(id=>S.trades.get(id)).filter(Boolean);TV.sel.clear();for(const t of arr)await del('trades',t.id);toast(`Удалено: ${nTr(arr.length)}`,false,'Вернуть',()=>{if(S.demo){arr.forEach(t=>S.trades.set(t.id,t));bump();renderAll()}else putMany('trades',arr)})};
+ if(!bk.dataset.b){bk.dataset.b=1;bk.innerHTML=`<b id="bkN"></b><input class="in sm" id="bkTag" placeholder="Тег для выбранных" aria-label="Тег для выбранных сделок" list="dlTags" style="width:190px"><datalist id="dlTags"></datalist><button class="btn sm" type="button" id="bkTagB">${I('tag',15)}Добавить тег</button><select class="in sm" id="bkVerd" aria-label="Почему такой результат у выбранных сделок"><option value="">Почему такой результат…</option>${VERD.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}<option value="-">Снять отметку</option></select><button class="btn sm" type="button" id="bkJoin">Объединить</button><button class="btn sm danger" type="button" id="bkDel">${I('trash',15)}Удалить</button><button class="btn sm ghost" type="button" id="bkX">Снять выделение</button>`;
+  const picked=()=>[...TV.sel].map(tradeById).filter(Boolean),each=fn=>picked().flatMap(t=>{const x=clone(t);fn(x);TV.keep.add(x.id);return posEdits(x)});
+  $('bkTagB').onclick=()=>{const tg=$('bkTag').value.trim();if(!tg){$('bkTag').focus();return}const n=picked().length;saveRaw(each(x=>{x.tags=[...new Set([...(x.tags||[]),tg])]}));$('bkTag').value='';toast(`Тег «${tg}» добавлен к ${nTr(n)}`)};
+  $('bkVerd').onchange=()=>{const v=$('bkVerd').value;if(!v)return;$('bkVerd').value='';const nv=VL[v]?v:'',n=picked().length;if(!n)return;saveRaw(each(x=>{x.verdict=nv}));toast(nv?`Отмечено «${VL[nv]}»: ${nTr(n)}`:`Отметка снята: ${nTr(n)}`)};
+  $('bkJoin').onclick=()=>{const a=picked();if(a.length<2)return;if(new Set(a.map(t=>[t.market,t.symbol,t.side].join('|'))).size>1){toast('Объединить можно сделки по одному инструменту и в одну сторону.',true);return}
+   const before=a.flatMap(rawOf).map(clone),g=uid(),raw=before.map(t=>({...clone(t),pos:g}));TV.sel.clear();saveRaw(raw);toast(`Объединено в одну позицию: ${nTr(a.length)}`,false,'Вернуть',()=>saveRaw(before))};
+  $('bkDel').onclick=async()=>{const n=picked().length,arr=picked().flatMap(rawOf);TV.sel.clear();await delRaw(arr);toast(`Удалено: ${nTr(n)}`,false,'Вернуть',()=>{if(S.demo){arr.forEach(t=>S.trades.set(t.id,t));bump();renderAll()}else putMany('trades',arr)})};
   $('bkX').onclick=()=>{TV.sel.clear();renderTrades()}}
- bk.hidden=false;$('bkN').textContent='Выбрано: '+TV.sel.size;$('dlTags').innerHTML=allTags().map(t=>`<option value="${esc(t)}">`).join('')}
+ bk.hidden=false;$('bkN').textContent='Выбрано: '+TV.sel.size;$('bkJoin').hidden=TV.sel.size<2;$('dlTags').innerHTML=allTags().map(t=>`<option value="${esc(t)}">`).join('')}
 let qT=0;$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{TV.q=$('q').value;TV.lim=100;TV.keep.clear();renderTrades();$('pSub').textContent=SUBT.trades()},140)});
 segOn('fSide',v=>{TV.side=v;TV.keep.clear();renderTrades()});segOn('fRes',v=>{TV.res=v;TV.keep.clear();renderTrades()});
 $('fSym').onchange=()=>{TV.sym=$('fSym').value;TV.keep.clear();renderTrades()};$('fTag').onchange=()=>{TV.tag=$('fTag').value;TV.keep.clear();renderTrades()};
 $('fVerd').onchange=()=>{TV.vf=$('fVerd').value;TV.keep.clear();renderTrades()};
 $('tMore').onclick=()=>{TV.lim+=100;renderTrades()};
+$('joinCk').onchange=()=>{const on=$('joinCk').checked;TV.sel.clear();TV.keep.clear();if(S.demo){S.settings.join=on;bump();renderAll()}else updSettings(x=>{x.join=on});toast(on?'Закрытые в одно время теперь одна сделка':'Каждая сделка теперь отдельно')};
 $('tWrap').addEventListener('click',e=>{const b=e.target.closest('th button[data-k]');if(b){const k=b.dataset.k;if(TV.sort===k)TV.dir*=-1;else{TV.sort=k;TV.dir=k==='symbol'?1:-1}renderTrades();const nb=$('tTable').querySelector(`th button[data-k="${k}"]`);if(nb)nb.focus();return}if(e.target.closest('#tReset')){TV.q='';TV.side='';TV.res='';TV.sym='';TV.tag='';TV.vf='';TV.keep.clear();$('q').value='';renderTrades()}});
 $('tTable').addEventListener('change',e=>{const c=e.target;if(c.dataset.vs){setVerdict(c.dataset.vs,c.value);return}if(c.id==='ckAll'){const shown=tradeList().slice(0,TV.lim);shown.forEach(t=>c.checked?TV.sel.add(t.id):TV.sel.delete(t.id));renderTrades();return}if(c.dataset.ck){c.checked?TV.sel.add(c.dataset.ck):TV.sel.delete(c.dataset.ck);c.closest('tr').classList.toggle('sel',c.checked);const all=$('ckAll');if(all){const shown=tradeList().slice(0,TV.lim);all.checked=shown.length>0&&shown.every(t=>TV.sel.has(t.id))}renderBulk()}});
 $('csvBtn').innerHTML=`${I('dl',17)}<span>CSV</span>`;$('csvBtn').title='Скачать показанные сделки в CSV';$('csvBtn').onclick=exportCSV;
@@ -1611,13 +1661,13 @@ const VL=Object.fromEntries(VERD.map(v=>[v[0],v[1]])),VI=Object.fromEntries(VERD
 const vOf=t=>VL[t.verdict]?t.verdict:'';
 const vTag=t=>{const v=vOf(t);return v?`<span class="vt" title="${VL[v]}">${I(VI[v],13,2)}<span class="vtx">${VL[v]}</span></span>`:''};
 const verdSel=t=>{const v=vOf(t);return `<select class="vsel${v?' on':''}" data-vs="${esc(t.id)}" aria-label="${esc(`Почему такой результат: ${t.symbol||'сделка'}, ${fdt(t.closedAt)}`)}"><option value="">Отметить</option>${VERD.map(([k,l])=>`<option value="${k}"${v===k?' selected':''}>${l}</option>`).join('')}</select>`};
-function setVerdict(id,v){const t0=S.trades.get(id);if(!t0)return;const x=clone(t0);x.verdict=VL[v]?v:'';TV.keep.add(id);const fo=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.vs:null;put('trades',x);if(fo){const n=document.querySelector(`[data-vs="${CSS.escape(fo)}"]`);if(n)n.focus()}}
+function setVerdict(id,v){const t0=tradeById(id);if(!t0)return;const x=clone(t0);x.verdict=VL[v]?v:'';TV.keep.add(id);const fo=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.vs:null;savePos(x);if(fo){const n=document.querySelector(`[data-vs="${CSS.escape(fo)}"]`);if(n)n.focus()}}
 function allTags(){const c=new Map();for(const t of S.trades.values())for(const g of t.tags||[])c.set(g,(c.get(g)||0)+1);TAGS0.forEach(g=>{if(!c.has(g))c.set(g,0)});return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function allSetups(){const c=new Map();for(const t of S.trades.values())if(t.setup)c.set(t.setup,(c.get(t.setup)||0)+1);return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function shotURL(id){const s=id&&S.shots.get(id);if(!s)return null;if(s.assetId)return '/_blob/'+s.assetId;return LURL.get(id)||null}
 function tradeForm(T){const dt=v=>v?String(v).slice(0,16):'';const v=x=>x==null?'':esc(x);const syms=[...new Set(allTrades().map(t=>t.symbol).filter(Boolean))];
  return `<div class="fg" id="tf"><label class="f">Рынок<select class="in" name="market"><option value="crypto"${T.market!=='gold'?' selected':''}>Крипта</option><option value="gold"${T.market==='gold'?' selected':''}>Золото</option></select></label><label class="f">Инструмент<input class="in" name="symbol" value="${v(T.symbol)}" list="dlSyms" placeholder="BTCUSDT" autocapitalize="characters" spellcheck="false"></label><label class="f">Сторона<select class="in" name="side"><option value="long"${T.side!=='short'?' selected':''}>Лонг</option><option value="short"${T.side==='short'?' selected':''}>Шорт</option></select></label><label class="f">Плечо<input class="in" name="leverage" type="number" step="any" inputmode="decimal" value="${v(T.leverage)}" placeholder="Например, 10"></label><label class="f">Открыта<input class="in" name="openedAt" type="datetime-local" value="${dt(T.openedAt)}"></label><label class="f">Закрыта<input class="in" name="closedAt" type="datetime-local" value="${dt(T.closedAt)}"></label><label class="f">Цена входа<input class="in" name="entry" type="number" step="any" inputmode="decimal" value="${v(T.entry)}"></label><label class="f">Цена выхода<input class="in" name="exit" type="number" step="any" inputmode="decimal" value="${v(T.exit)}"></label><label class="f">Количество, для золота в лотах<input class="in" name="qty" type="number" step="any" inputmode="decimal" value="${v(T.qty)}"></label><label class="f">Объём, $<input class="in" name="volume" type="number" step="any" inputmode="decimal" value="${v(T.volume)}" placeholder="Посчитаем по цене и количеству"></label><label class="f">Комиссия, $<input class="in" name="fee" type="number" step="any" inputmode="decimal" value="${v(T.fee)}"></label><label class="f">P&amp;L, $<input class="in" name="pnl" type="number" step="any" value="${v(T.pnl)}" placeholder="Посчитаем по ценам"></label></div><datalist id="dlSyms">${syms.map(s=>`<option value="${esc(s)}">`).join('')}</datalist><p class="sub" id="tfErr" role="alert" style="color:var(--dn);margin-top:10px"></p>`}
-function readForm(root,T){const g=n=>{const el=root.querySelector(`[name="${n}"]`);return el?el.value:''};T.market=g('market')==='gold'?'gold':'crypto';T.symbol=g('symbol').trim().toUpperCase().replace(/[\s/:_-]/g,'');T.side=g('side')==='short'?'short':'long';T.leverage=num(g('leverage'));T.openedAt=g('openedAt')||null;T.closedAt=g('closedAt')||null;T.entry=num(g('entry'));T.exit=num(g('exit'));T.qty=num(g('qty'));T.volume=num(g('volume'));T.fee=num(g('fee'));const p=num(g('pnl'));const mult=T.market==='gold'?100:1;
+function readForm(root,T){const g=n=>{const el=root.querySelector(`[name="${n}"]`);return el?el.value:''};T.market=g('market')==='gold'?'gold':'crypto';T.symbol=g('symbol').trim().toUpperCase().replace(/[\s/:_-]/g,'');T.side=g('side')==='short'?'short':'long';T.leverage=num(g('leverage'));T.openedAt=g('openedAt')||null;{const c=g('closedAt')||null;if(c!==String(T.closedAt||'').slice(0,16)){T.cs=null;T.est=null}T.closedAt=c}T.entry=num(g('entry'));T.exit=num(g('exit'));T.qty=num(g('qty'));T.volume=num(g('volume'));T.fee=num(g('fee'));const p=num(g('pnl'));const mult=T.market==='gold'?100:1;
  if(T.volume==null&&T.qty!=null&&T.entry!=null)T.volume=+(T.qty*mult*T.entry).toFixed(2);
  if(p==null&&T.qty!=null&&T.entry!=null&&T.exit!=null)T.pnl=+((T.exit-T.entry)*(T.side==='short'?-1:1)*T.qty*mult-(T.fee||0)).toFixed(2);else T.pnl=p;
  if(!T.symbol)return 'Укажите инструмент, например BTCUSDT.';if(!T.closedAt)return 'Укажите, когда сделка закрыта.';if(T.pnl==null)return 'Укажите P&L или цены входа, выхода и количество, чтобы его посчитать.';if(T.openedAt&&T.openedAt>T.closedAt)return 'Время открытия получилось позже закрытия.';return ''}
@@ -1627,15 +1677,15 @@ const TNAV={ids:[]};
 function volCalc(T){const q=+T.qty,e=+T.entry,v=+T.volume,g=T.market==='gold';if(PRIV||!(q>0&&e>0&&v>0))return '';if(Math.abs(q*(g?100:1)*e-v)>v*.01)return '';
  const px=e>=1?NF2.format(e):NFq.format(e);const usd='$'+NF2.format(v);
  return `<p class="vcalc">Объём считается по цене входа: ${esc(NFq.format(q))} ${g?'лота × 100 унций':esc(base(T.symbol))} × ${esc(px)} = ${usd}${isUAH()?' ≈ '+esc(money(v,false)):''}</p>`}
-function openTrade(id,via){if(!id)return openNewTrade();const t0=S.trades.get(id);if(!t0){toast('Сделка не найдена. Похоже, её уже удалили.',true);return}
- if(!via){const ids=tradeList().map(t=>t.id);TNAV.ids=ids.includes(id)?ids:[]}else TNAV.ids=TNAV.ids.filter(x=>S.trades.has(x));
+function openTrade(id,via){if(!id)return openNewTrade();const t0=tradeById(id);if(t0)id=t0.id;if(!t0){toast('Сделка не найдена. Похоже, её уже удалили.',true);return}
+ if(!via){const ids=tradeList().map(t=>t.id);TNAV.ids=ids.includes(id)?ids:[]}else TNAV.ids=TNAV.ids.filter(x=>{const t=tradeById(x);return t&&t.id===x});
  const ni=TNAV.ids.indexOf(id),nn=TNAV.ids.length;
- const T=clone(t0);let tm=0,dirty=false;const flush=()=>{clearTimeout(tm);if(dirty){dirty=false;put('trades',T)}};const save=fast=>{dirty=true;clearTimeout(tm);if(fast)flush();else tm=setTimeout(flush,500)};
- const p=+T.pnl||0;const R=+T.risk>0?p/+T.risk:null;const has=v=>v!=null&&v!=='';const gold=T.market==='gold';const su=shotURL(T.shotId);
- const sub=`${T.side==='short'?'Шорт':'Лонг'}, ${(MK[T.market]||'').toLowerCase()}. Закрыта ${fdt(T.closedAt)}`;
+ const T=clone(t0);let tm=0,dirty=false;const flush=()=>{clearTimeout(tm);if(dirty){dirty=false;savePos(T)}};const save=fast=>{dirty=true;clearTimeout(tm);if(fast)flush();else tm=setTimeout(flush,500)};
+ const p=+T.pnl||0;const R=+T.risk>0?p/+T.risk:null;const has=v=>v!=null&&v!=='';const gold=T.market==='gold',pn=T.parts?T.parts.length:0;const sus=[...new Set((T.parts||[T]).map(t=>shotURL(t.shotId)).filter(Boolean))];
+ const sub=`${T.side==='short'?'Шорт':'Лонг'}, ${(MK[T.market]||'').toLowerCase()}. Закрыта ${fdt(T.closedAt)}${pn?`, одной позицией из ${pn} ${plural(pn,'сделки','сделок','сделок')}`:''}`;
  const tags=[...new Set([...(T.tags||[]),...allTags()])].slice(0,16);
  const body=`<div class="pbig ${cls(p)}">${smoney(p)}</div><div class="sub" style="margin-top:6px" id="tRline">${R!=null?`Результат ${R>0?'+':''}${fx(R,1)}R при риске ${money(+T.risk)}`:'Укажите риск ниже, и здесь появится результат в R'}</div>
- <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>Вход → выход</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>${volCalc(T)}
+ <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>${pn?'Средний вход → выход':'Вход → выход'}</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>${volCalc(T)}
  <div class="dsec"><h3>Почему такой результат<span>одна отметка на сделку</span></h3><div class="chips" id="tVerd" role="group" aria-label="Почему такой результат">${VERD.map(([k,l,ic])=>`<button type="button" data-vd="${k}" aria-pressed="${T.verdict===k}">${I(ic,15,2)}${l}</button>`).join('')}</div></div>
  <div class="dsec"><h3><label for="tNote">Заметка</label></h3><textarea class="in" id="tNote" rows="4" placeholder="Почему вошли, что пошло по плану, что нет" data-autofocus>${esc(T.notes||'')}</textarea></div>
  <div class="dsec"><h3><label for="tSetup">Сетап</label></h3><input class="in" id="tSetup" list="dlSetups" value="${esc(T.setup||'')}" placeholder="Например, пробой уровня" maxlength="60"><datalist id="dlSetups">${allSetups().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
@@ -1643,8 +1693,9 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=S.trades.get(id
  <div class="dsec"><h3>Эмоция при входе</h3><div class="chips" id="tEmo">${EMO.map(x=>`<button type="button" data-em="${esc(x)}" aria-pressed="${T.emotion===x}">${esc(x)}</button>`).join('')}</div></div>
  <div class="dsec"><h3>Оценка исполнения<span>насколько всё по плану</span></h3><div class="stars" id="tRate" role="group" aria-label="Оценка исполнения">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" class="${+T.rating>=n?'on':''}" aria-pressed="${+T.rating===n}" aria-label="${n} из 5">${I('star',18)}</button>`).join('')}</div></div>
  <div class="dsec"><h3><label for="tRisk">Риск в сделке, $</label><span>сколько теряли бы по стопу</span></h3><input class="in" id="tRisk" type="number" step="any" min="0" inputmode="decimal" value="${has(T.risk)?esc(T.risk):''}" placeholder="Например, 50" style="max-width:240px"></div>
- ${su?`<div class="dsec"><h3>Скрин</h3><div class="thumbs"><button type="button" id="tShot" aria-label="Открыть скрин"><img src="${esc(su)}" alt="Скрин, из которого взята сделка"></button></div></div>`:''}
- <details class="det" id="tDet"><summary>${I('right',16)}Данные сделки</summary>${tradeForm(T)}<button class="btn" type="button" id="tFormSave">Сохранить данные</button></details>`;
+ ${pn?`<details class="det" id="tParts"><summary>${I('right',16)}Из чего собрана: ${nTr(pn)}</summary><div class="parts">${[...T.parts].sort((a,b)=>ctm(a)-ctm(b)).map(partRow).join('')}</div><button class="btn" type="button" id="tSplit">Разделить на отдельные сделки</button></details>`:''}
+ ${shotsHTML(sus)}
+ ${pn?'':`<details class="det" id="tDet"><summary>${I('right',16)}Данные сделки</summary>${tradeForm(T)}<button class="btn" type="button" id="tFormSave">Сохранить данные</button></details>`}`;
  openDrawer({title:T.symbol||'Сделка',sub:esc(sub),body,key:'t:'+id,foot:`<div><button class="btn danger" type="button" id="tDel" aria-label="Удалить сделку">${I('trash',16)}<span class="bl">Удалить</span></button></div>${ni>=0&&nn>1?`<div class="tnav" role="group" aria-label="Сделки по порядку"><button class="btn icon ghost" type="button" id="tPrev" aria-label="Предыдущая сделка" title="Предыдущая сделка"${ni<1?' disabled':''}>${I('left',18)}</button><span>${ni+1} из ${nn}</span><button class="btn icon ghost" type="button" id="tNext" aria-label="Следующая сделка" title="Следующая сделка"${ni>=nn-1?' disabled':''}>${I('right',18)}</button></div>`:''}<div><button class="btn pri" type="button" id="tDone">Готово</button></div>`,onClose:flush,
   focus:via==='next'?(ni<nn-1?'#tNext':'#tDone'):via==='prev'?(ni>0?'#tPrev':'#tDone'):null,
   mount:(b,f)=>{
@@ -1659,18 +1710,35 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=S.trades.get(id
    b.querySelector('#tTagAdd').onclick=addTag;b.querySelector('#tTagNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTag()}});
    b.querySelector('#tEmo').addEventListener('click',e=>{const x=e.target.closest('[data-em]');if(!x)return;T.emotion=T.emotion===x.dataset.em?'':x.dataset.em;qa('[data-em]',b).forEach(y=>y.setAttribute('aria-pressed',String(y.dataset.em===T.emotion)));save(true)});
    b.querySelector('#tRate').addEventListener('click',e=>{const x=e.target.closest('[data-r]');if(!x)return;const n=+x.dataset.r;T.rating=+T.rating===n?0:n;qa('[data-r]',b).forEach(y=>{y.classList.toggle('on',+y.dataset.r<=T.rating);y.setAttribute('aria-pressed',String(+y.dataset.r===T.rating))});save(true)});
-   const sh=b.querySelector('#tShot');if(sh)sh.onclick=()=>openLb(su);
-   b.querySelector('#tFormSave').onclick=()=>{const err=readForm(b.querySelector('#tDet'),T);b.querySelector('#tfErr').textContent=err;if(err)return;dirty=true;flush();toast('Данные сделки сохранены');openTrade(T.id)};
+   bindShots(b,sus);
+   if(pn){b.querySelector('.parts').addEventListener('click',e=>{const x=e.target.closest('[data-part]');if(x)openPart(x.dataset.part)});
+    b.querySelector('#tSplit').onclick=()=>{flush();const before=rawOf(T).map(clone);
+     /* the marks of the position stay on every part, so nothing looks lost after the split */
+     saveRaw(before.map(t=>({...clone(t),pos:'-',verdict:t.verdict||T.verdict,setup:t.setup||T.setup,emotion:t.emotion||T.emotion,tags:(t.tags||[]).length?t.tags:T.tags})));closeDrawer();toast(`Позиция разделена: ${nTr(pn)}`,false,'Вернуть',()=>saveRaw(before))}}
+   else b.querySelector('#tFormSave').onclick=()=>{const err=readForm(b.querySelector('#tDet'),T);b.querySelector('#tfErr').textContent=err;if(err)return;dirty=true;flush();toast('Данные сделки сохранены');openTrade(T.id)};
    f.querySelector('#tDone').onclick=closeDrawer;
-   f.querySelector('#tDel').onclick=async()=>{const t=S.trades.get(T.id)||T;dirty=false;closeDrawer();await del('trades',T.id);toast('Сделка удалена',false,'Вернуть',()=>{if(S.demo&&String(t.id).startsWith('demo')){S.trades.set(t.id,t);bump();renderAll()}else put('trades',t)})};
+   f.querySelector('#tDel').onclick=async()=>{const arr=rawOf(T);dirty=false;closeDrawer();await delRaw(arr);if(pn){toast(`Позиция удалена вместе с ${pn} ${plural(pn,'сделкой','сделками','сделками')}`,false,'Вернуть',()=>saveRaw(arr));return}const t=arr[0]||T;toast('Сделка удалена',false,'Вернуть',()=>{if(S.demo&&String(t.id).startsWith('demo')){S.trades.set(t.id,t);bump();renderAll()}else put('trades',t)})};
   }})}
+const shotsHTML=a=>a.length?`<div class="dsec"><h3>${a.length>1?'Скрины':'Скрин'}</h3><div class="thumbs">${a.map((u,i)=>`<button type="button" data-tshot="${i}" aria-label="Открыть скрин${a.length>1?' '+(i+1):''}"><img src="${esc(u)}" alt="Скрин, из которого взята сделка"></button>`).join('')}</div></div>`:'';
+const bindShots=(b,a)=>qa('[data-tshot]',b).forEach(x=>{x.onclick=()=>openLb(a[+x.dataset.tshot])});
+const partRow=t=>`<button type="button" class="part" data-part="${esc(t.id)}"><span>${num(t.entry)!=null?esc(fpx(+t.entry)):'—'} → ${num(t.exit)!=null?esc(fpx(+t.exit)):'—'}</span><span class="q">${num(t.qty)!=null?esc(NFq.format(+t.qty)):''}</span><b class="${cls(+t.pnl||0)}">${smoney(+t.pnl||0)}</b></button>`;
+/* one trade inside a position: its own numbers can be fixed, moved out or deleted; marks and notes belong to the position */
+function openPart(id){const t0=S.trades.get(id),P=tradeById(id);if(!t0||!P)return;if(!P.parts)return openTrade(id);const T=clone(t0),sus=[shotURL(T.shotId)].filter(Boolean),p=+T.pnl||0;
+ openDrawer({title:T.symbol||'Сделка',sub:esc(`Часть позиции из ${P.parts.length} ${plural(P.parts.length,'сделки','сделок','сделок')}. Закрыта ${fdt(T.closedAt)}`),key:'t:'+id,
+  body:`<div class="pbig ${cls(p)}">${smoney(p)}</div>${volCalc(T)}<div class="row-b" style="margin-top:16px"><button class="btn sm" type="button" id="ptBack">${I('left',15)}Ко всей позиции</button><button class="btn sm" type="button" id="ptOut">Сделать отдельной</button></div><div class="dsec" id="tDet"><h3>Данные сделки</h3>${tradeForm(T)}<button class="btn" type="button" id="tFormSave">Сохранить данные</button></div>${shotsHTML(sus)}`,
+  foot:`<div><button class="btn danger" type="button" id="tDel" aria-label="Удалить сделку">${I('trash',16)}<span class="bl">Удалить</span></button></div><div><button class="btn pri" type="button" id="tDone">Готово</button></div>`,
+  mount:(b,f)=>{bindShots(b,sus);const up=()=>{const x=P.parts.map(y=>tradeById(y.id)).find(y=>y&&y.parts);if(x)openTrade(x.id);else closeDrawer()};
+   b.querySelector('#ptBack').onclick=up;f.querySelector('#tDone').onclick=closeDrawer;
+   b.querySelector('#ptOut').onclick=()=>{const was=clone(t0);saveRaw([{...T,pos:'-'}]);up();toast('Сделка вынесена из позиции',false,'Вернуть',()=>saveRaw([was]))};
+   b.querySelector('#tFormSave').onclick=()=>{const err=readForm(b.querySelector('#tDet'),T);b.querySelector('#tfErr').textContent=err;if(err)return;saveRaw([T]);toast('Данные сделки сохранены');up()};
+   f.querySelector('#tDel').onclick=async()=>{const was=clone(t0);const w=delRaw([was]);up();await w;toast('Сделка удалена из позиции',false,'Вернуть',()=>saveRaw([was]))}}})}
 function openNewTrade(){const T={id:uid(),market:F.market==='gold'?'gold':'crypto',symbol:F.market==='gold'?'XAUUSD':'',side:'long',openedAt:null,closedAt:lts(new Date()),entry:null,exit:null,qty:null,volume:null,leverage:null,fee:null,pnl:null,risk:null,tags:[],notes:'',rating:0,emotion:'',setup:'',source:'manual'};
  openDrawer({title:'Новая сделка',sub:'Если сделки нет на скрине, её можно добавить вручную',body:tradeForm(T)+`<div class="dsec"><h3><label for="ntNote">Заметка</label></h3><textarea class="in" id="ntNote" rows="3" placeholder="Почему вошли и чем закончилось"></textarea></div>`,foot:`<div></div><div><button class="btn ghost" type="button" id="ntX">Отмена</button><button class="btn pri" type="button" id="ntSave">Сохранить сделку</button></div>`,
   mount:(b,f)=>{const s=b.querySelector('[name=symbol]');setTimeout(()=>{if(!isMob())s.focus()},90);f.querySelector('#ntX').onclick=closeDrawer;f.querySelector('#ntSave').onclick=()=>{const err=readForm(b,T);b.querySelector('#tfErr').textContent=err;if(err)return;T.notes=b.querySelector('#ntNote').value.trim();put('trades',T);closeDrawer();toast('Сделка добавлена','',(VIEW!=='trades'?'Открыть':''),()=>openTrade(T.id))}}})}
 function csvCell(v){if(v==null||v==='')return '';if(typeof v==='number')return String(v).replace('.',',');let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function exportCSV(){const ts=VIEW==='trades'?tradeList():allTrades();if(!ts.length){toast('Нет сделок для выгрузки',true);return}
- const H=['Открыта','Закрыта','Рынок','Инструмент','Сторона','Вход','Выход','Количество','Объём $','Плечо','Комиссия $','P&L $','Риск $','R','Сетап','Теги','Эмоция','Почему такой результат','Оценка','Заметка'];
- const rows=ts.map(t=>{const R=+t.risk>0?(+t.pnl||0)/+t.risk:null;return [t.openedAt||'',t.closedAt||'',MK[t.market]||t.market,t.symbol,t.side==='short'?'шорт':'лонг',num(t.entry),num(t.exit),num(t.qty),num(t.volume),num(t.leverage),num(t.fee),num(t.pnl),num(t.risk),R==null?null:+R.toFixed(2),t.setup||'',(t.tags||[]).join(', '),t.emotion||'',VL[t.verdict]||'',+t.rating||'',t.notes||''].map(csvCell).join(';')});
+ const H=['Открыта','Закрыта','Рынок','Инструмент','Сторона','Вход','Выход','Количество','Объём $','Плечо','Комиссия $','P&L $','Риск $','R','Сетап','Теги','Эмоция','Почему такой результат','Оценка','Заметка','Сделок в позиции'];
+ const rows=ts.map(t=>{const R=+t.risk>0?(+t.pnl||0)/+t.risk:null;return [t.openedAt||'',t.closedAt||'',MK[t.market]||t.market,t.symbol,t.side==='short'?'шорт':'лонг',num(t.entry),num(t.exit),num(t.qty),num(t.volume),num(t.leverage),num(t.fee),num(t.pnl),num(t.risk),R==null?null:+R.toFixed(2),t.setup||'',(t.tags||[]).join(', '),t.emotion||'',VL[t.verdict]||'',+t.rating||'',t.notes||'',t.parts?t.parts.length:1].map(csvCell).join(';')});
  saveFile(`kandle-trades-${ymd(today())}.csv`,'\ufeff'+[H.map(csvCell).join(';'),...rows].join('\r\n'))}
 function exportJSON(){if(S.demo){toast('Сейчас открыт пример, в нём нечего сохранять',true);return}saveFile(`kandle-backup-${ymd(today())}.json`,JSON.stringify(dump(),null,1))}
 /* ================= calendar ================= */
@@ -1950,7 +2018,7 @@ function imgLimits(){if(IMP.engine==='api')return{px:3.7e6,edge:2576,n:6,bytes:4
 const IMP={market:'auto',engine:'',items:[],busy:0};
 const NUL=t=>({anyOf:[{type:t},{type:'null'}]});
 const TSCHEMA={type:'object',additionalProperties:false,required:['trades','balance','notes'],properties:{
- trades:{type:'array',items:{type:'object',additionalProperties:false,required:['market','symbol','side','openedAt','closedAt','entry','exit','qty','volume','leverage','fee','pnl'],properties:{market:{type:'string',enum:['crypto','gold']},symbol:{type:'string'},side:{type:'string',enum:['long','short']},openedAt:NUL('string'),closedAt:NUL('string'),entry:NUL('number'),exit:NUL('number'),qty:NUL('number'),volume:NUL('number'),leverage:NUL('number'),fee:NUL('number'),pnl:NUL('number')}}},
+ trades:{type:'array',items:{type:'object',additionalProperties:false,required:['market','symbol','side','openedAt','closedAt','entry','exit','qty','volume','leverage','fee','pnl','ticket'],properties:{market:{type:'string',enum:['crypto','gold']},symbol:{type:'string'},side:{type:'string',enum:['long','short']},openedAt:NUL('string'),closedAt:NUL('string'),entry:NUL('number'),exit:NUL('number'),qty:NUL('number'),volume:NUL('number'),leverage:NUL('number'),fee:NUL('number'),pnl:NUL('number'),ticket:NUL('string')}}},
  balance:{anyOf:[{type:'null'},{type:'object',additionalProperties:false,required:['market','value','at'],properties:{market:{type:'string',enum:['crypto','gold']},value:{type:'number'},at:NUL('string')}}]},
  notes:{type:'string'}}};
 function parsePrompt(n){const now=new Date(),off=-now.getTimezoneOffset();const tz='UTC'+(off>=0?'+':'-')+pad(Math.floor(Math.abs(off)/60))+':'+pad(Math.abs(off)%60);
@@ -1960,34 +2028,48 @@ function parsePrompt(n){const now=new Date(),off=-now.getTimezoneOffset();const 
 Context: it is now ${lts(now).replace('T',' ')} local time (${DOWL[dowi(now)]}), time zone ${tz}. ${mk}
 
 Rules:
-1. Include only closed trades that have a result: rows of position history, closed P&L, or filled closing orders. Skip open positions, pending or cancelled orders, deposits, withdrawals, transfers, funding and rebates.
+1. Every row is a separate trade. Traders often close many equal positions at once, so rows may look identical: list each of them, never merge or skip them. Include only closed trades that have a result: rows of position history, closed P&L, or filled closing orders. Skip open positions, pending or cancelled orders, deposits, withdrawals, transfers, funding and rebates.
 2. side is the direction of the position: "long" for buy or long, "short" for sell or short. A closing order belongs to the position it closes: "Close Long" is long, "Close Short" is short. In MetaTrader history the type column (buy or sell) is the position direction.
 3. symbol: uppercase, without spaces or slashes, as on the exchange, for example BTCUSDT, ETHUSDT, SOLUSDT. Gold (XAUUSD, XAU/USD, GOLD, XAUUSDm and similar) is always "XAUUSD".
-4. openedAt and closedAt: local time as "YYYY-MM-DDTHH:MM". Times on the screenshot are local unless marked UTC; convert UTC times with the offset above. When the year is not shown, pick the latest date that is not in the future. Use null for a time that is not shown. Never output a future time.
+4. openedAt and closedAt: local time as "YYYY-MM-DDTHH:MM:SS", or "YYYY-MM-DDTHH:MM" when the screenshot shows no seconds. Times on the screenshot are local unless marked UTC; convert UTC times with the offset above. When the year is not shown, pick the latest date that is not in the future. Use null for a time that is not shown. Never output a future time.
 5. entry and exit are prices. qty is the size as shown (coins, contracts or lots). volume is the position size in USD; if it is not shown, compute qty × entry, and for gold in lots, lots × 100 × entry.
 6. pnl is the realized profit or loss in USD (USDT counts as USD), negative for a loss. Prefer the net or realized P&L column. If a row shows no P&L, use null; do not derive it from prices.
-7. fee is the total commission and fees of the trade as a positive number, null if not shown. leverage is a number if shown, else null.
+7. fee is the total commission and fees of the trade as a positive number, null if not shown. leverage is a number if shown, else null. ticket is the position, deal or order number of the row if shown, as text without "#", else null.
 8. balance: if the screenshot shows the account balance or equity total, return it with its market and the time it refers to (null if not shown). Otherwise balance is null.
 9. Numbers are plain JSON numbers: no currency signs, no thousands separators. Read decimal separators carefully: both 1,234.56 and 1 234,56 occur.
-10. notes: one short sentence in Russian about what the screenshot shows, for example "История позиций Bybit, фьючерсы USDT", plus any problem such as cut-off rows. If it is not a trading screenshot, return no trades and say so in notes.
+10. notes: one short sentence in Russian about what the screenshot shows, for example "История позиций Bybit, фьючерсы USDT", at most 100 characters, plus a cut-off row if there is one. Do not explain how you counted rows. If it is not a trading screenshot, return no trades and say so in notes.
 
 Answer with only this JSON object:
-{"trades":[{"market":"crypto|gold","symbol":"","side":"long|short","openedAt":"YYYY-MM-DDTHH:MM"|null,"closedAt":"YYYY-MM-DDTHH:MM"|null,"entry":number|null,"exit":number|null,"qty":number|null,"volume":number|null,"leverage":number|null,"fee":number|null,"pnl":number|null}],"balance":{"market":"crypto|gold","value":number,"at":"YYYY-MM-DDTHH:MM"|null}|null,"notes":""}`}
+{"trades":[{"market":"crypto|gold","symbol":"","side":"long|short","openedAt":"YYYY-MM-DDTHH:MM"|null,"closedAt":"YYYY-MM-DDTHH:MM"|null,"entry":number|null,"exit":number|null,"qty":number|null,"volume":number|null,"leverage":number|null,"fee":number|null,"pnl":number|null,"ticket":""|null}],"balance":{"market":"crypto|gold","value":number,"at":"YYYY-MM-DDTHH:MM"|null}|null,"notes":""}`}
 async function askJSON(prompt,o){
  if(IMP.engine==='claude'){if(!AI.sample)throw{code:'not_granted'};try{return await AI.sample.json(prompt,{images:o.images,signal:o.signal,modelTier:'complex',cache:o.retry?false:undefined,onText:o.onText?(x=>o.onText(x.text||'')):undefined})}catch(e){const n=normErr(e);aiLost(n);throw n}}
  const text=await apiCall({prompt,images:o.images,schema:TSCHEMA,signal:o.signal,onText:o.onText});
  try{return JSON.parse(text)}catch(e){const m=text.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(_){}}throw{code:'invalid_json',text}}}
-const dkey=t=>[t.market,t.symbol,t.side,String(t.closedAt||t.openedAt||'').slice(0,16),Math.round((+t.pnl||0)*100)].join('|');
-function cleanTrades(res,it){const now=Date.now(),fbT=Math.min(now,it.file.lastModified||now);const ex=new Set();if(!S.demo)for(const t of S.trades.values())ex.add(dkey(t));const out=[];
+/* Is it the same trade seen twice? Everything both sides know has to agree: a ticket settles it, otherwise instrument, side, minute, P&L to the cent, seconds and prices */
+function sameTrade(a,b){if(a.market!==b.market||a.symbol!==b.symbol||a.side!==b.side)return false;if(a.ticket&&b.ticket)return a.ticket===b.ticket;
+ const m=t=>String(t.closedAt||t.openedAt||'').slice(0,16),c=t=>Math.round((+t.pnl||0)*100),eq=f=>a[f]==null||b[f]==null||Math.abs(a[f]-b[f])<1e-6;
+ return m(a)===m(b)&&c(a)===c(b)&&eq('cs')&&eq('entry')&&eq('exit')}
+/* Rows of B already shown on A. Two screenshots of one list overlap as a run: the end of one is the start of the other, or one lies inside the other.
+   A single match away from the edges is not an overlap but two equal trades. */
+function overlap(A,B){const n=A.length,m=B.length,run=(i,j,k)=>{for(let x=0;x<k;x++)if(!sameTrade(A[i+x].t,B[j+x].t))return false;return true};
+ for(let k=Math.min(n,m);k>0;k--){if(run(n-k,0,k))return B.slice(0,k);if(run(0,m-k,k))return B.slice(m-k);
+  if(k===m)for(let i=1;i<n-k;i++)if(run(i,0,k))return B.slice();if(k===n)for(let j=1;j<m-k;j++)if(run(0,j,k))return B.slice(j,j+k)}
+ const left=[...A],hit=B.filter(r=>{const i=left.findIndex(x=>sameTrade(x.t,r.t));if(i<0)return false;left.splice(i,1);return true});return hit.length>1?hit:[]}
+/* Marks repeats one for one: a screenshot with two equal trades against one in the journal leaves the second as new */
+function markDups(its){const seen=new Set();its.forEach((it,j)=>{for(let i=0;i<j;i++)overlap(its[i].rows,it.rows).forEach(r=>seen.add(r))});
+ const pool=S.demo?[]:[...S.trades.values()];
+ for(const it of its)for(const r of it.rows){r.bdup=seen.has(r);r.dup=false;if(!r.bdup){const i=pool.findIndex(t=>sameTrade(t,r.t));if(i>=0){r.dup=true;pool.splice(i,1)}}
+  if(!r.touched)r.on=!r.dup&&!r.bdup&&r.t.pnl!=null&&!!r.t.symbol}}
+function cleanTrades(res,it){const now=Date.now(),fbT=Math.min(now,it.file.lastModified||now);const out=[];
  for(const x of Array.isArray(res&&res.trades)?res.trades:[]){if(!x||typeof x!=='object')continue;
   const s0=String(x.symbol||'').toUpperCase().replace(/[^A-Z0-9.]/g,'').slice(0,24);const mk=IMP.market!=='auto'?IMP.market:(x.market==='gold'||/^(XAU|GOLD)/.test(s0)?'gold':'crypto');
   const symbol=mk==='gold'&&(!s0||/^(XAU|GOLD)/.test(s0))?'XAUUSD':s0;const side=/short|sell/i.test(String(x.side||''))?'short':'long';
-  const dt=v=>{const d=parseL(v);return d&&+d<=now+6e4?lts(d):null};let o=dt(x.openedAt),c=dt(x.closedAt);if(o&&c&&o>c){const z=o;o=c;c=z}
+  const dt=v=>{const d=parseL(v);return d&&+d<=now+6e4?lts(d):null};let o=dt(x.openedAt),c=dt(x.closedAt),sm=String(x.closedAt||'').match(/T\d\d:\d\d:([0-5]\d)/),cs=c&&sm?+sm[1]:null;if(o&&c&&o>c){const z=o;o=c;c=z;cs=null}
   let est=false;if(!o&&!c){c=lts(new Date(fbT));est=true}
-  const t={market:mk,symbol,side,openedAt:o,closedAt:c,entry:num(x.entry),exit:num(x.exit),qty:num(x.qty),volume:num(x.volume),leverage:num(x.leverage),fee:num(x.fee),pnl:num(x.pnl)};
+  const t={market:mk,symbol,side,openedAt:o,closedAt:c,entry:num(x.entry),exit:num(x.exit),qty:num(x.qty),volume:num(x.volume),leverage:num(x.leverage),fee:num(x.fee),pnl:num(x.pnl)};if(cs!=null)t.cs=cs;const tk=String(x.ticket==null?'':x.ticket).replace(/[^0-9A-Za-z-]/g,'').slice(0,40);if(tk)t.ticket=tk;
   if(t.fee!=null)t.fee=Math.abs(t.fee);if(t.qty!=null)t.qty=Math.abs(t.qty);
   if(t.volume==null&&t.qty!=null&&t.entry!=null)t.volume=+(t.qty*(mk==='gold'&&t.qty<=50?100:1)*t.entry).toFixed(2);if(t.volume!=null)t.volume=Math.abs(t.volume);
-  if(!symbol&&t.pnl==null)continue;const dup=ex.has(dkey(t));out.push({id:uid(),t,on:!dup&&t.pnl!=null&&!!symbol,dup,est,it})}
+  if(!symbol&&t.pnl==null)continue;out.push({id:uid(),t,on:t.pnl!=null&&!!symbol,dup:false,bdup:false,est,it})}
  return out}
 function cleanBal(res,it){const b=res&&res.balance;if(!b||typeof b!=='object')return null;const v=num(b.value);if(v==null||v<0)return null;const now=Date.now();const d=parseL(b.at);
  return{id:uid(),market:IMP.market!=='auto'?IMP.market:b.market==='gold'?'gold':'crypto',balance:v,date:d&&+d<=now+6e4?lts(d):lts(new Date(Math.min(now,it.file.lastModified||now))),on:true}}
@@ -2022,9 +2104,10 @@ async function runItem(it){it.status='run';it.prog='';it.err='';it.n=0;renderSho
  try{let res;if(IMP.engine==='ocr')res=await ocrParse(it,ctl.signal);
   else{const imgs=await prepImages(it.file,imgLimits());it.prog=imgs.length>1?`Читаю, ${imgs.length} части скрина`:'Читаю скрин';renderShot(it,true);
    res=await askJSON(parsePrompt(imgs.length),{images:imgs,signal:ctl.signal,retry:it.retry,onText:t=>{const n=(t.match(/"symbol"/g)||[]).length;if(n!==it.n){it.n=n;it.prog=`Нашёл ${nTr(n)}…`;renderShot(it,true)}}})}
-  it.res=res;it.rows=cleanTrades(res,it);it.snap=cleanBal(res,it);it.note=String(res&&res.notes||'').slice(0,240);it.status='ok'}
+  it.res=res;it.rows=cleanTrades(res,it);it.snap=cleanBal(res,it);it.note=clip(res&&res.notes,200);it.status='ok'}
  catch(e){const n=normErr(e);if(n.code==='cancelled'){it.status='cancel'}else{it.status='err';it.err=aiErrText(n);it.retry=true;if(n.code==='rate_limited')IMP.items.forEach(x=>{if(x.status==='wait'){x.status='err';x.err=it.err}})}}
  finally{it.ctl=null;renderShot(it);renderReview()}}
+const clip=(x,n)=>{x=String(x||'').trim();if(x.length<=n)return x;x=x.slice(0,n);return x.slice(0,Math.max(x.lastIndexOf(' '),n*.6)).replace(/[\s,;:.]+$/,'')+'…'};
 function shotHTML(it){const S2={wait:['Ждёт очереди',''],run:[it.prog||'Готовлю скрин',''],ok:[it.rows.length?nTr(it.rows.length):'Сделок нет','ok'],err:['Не получилось','bad'],cancel:['Остановлено','']}[it.status];
  const ic=it.status==='ok'?I('check',15,2.2):it.status==='err'?I('alert',15,2):it.status==='run'?'<span class="spin" aria-hidden="true"></span>':I('clock',15);
  const act=(it.status==='run'?`<button type="button" class="btn icon ghost sm" data-shx="${it.id}" aria-label="Остановить разбор">${I('x',15,2)}</button>`:'')+(it.status==='err'||it.status==='cancel'?`<button type="button" class="btn sm ghost" data-shr="${it.id}">${I('refresh',15)}Повторить</button>`:'')+(it.status!=='run'?`<button type="button" class="btn icon ghost sm" data-shd="${it.id}" aria-label="Убрать скрин">${I('trash',15)}</button>`:'');
@@ -2034,38 +2117,43 @@ function renderShots(){const el=$('shots');el.innerHTML=IMP.items.map(shotHTML).
 function renderShot(it,light){const el=document.getElementById('sh-'+it.id);if(!el){renderShots();return}if(light){const s=el.querySelector('.st2>span:last-child');if(s){s.textContent=it.prog;return}}el.outerHTML=shotHTML(it);it.drawn=true}
 function revRows(){return IMP.items.filter(x=>x.status==='ok').flatMap(x=>x.rows)}
 function saveCount(){const rows=revRows().filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);const sn=IMP.items.filter(x=>x.status==='ok'&&x.snap&&x.snap.on).length;return{n:rows.length,sn}}
+/* how many journal entries the chosen rows will become */
+function joinNote(){const on=revRows().filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);if(on.length<2)return '';const ids=new Set(on.map(r=>r.id));
+ const n=positions([...(S.demo?[]:[...S.trades.values()].filter(t=>tc(t))),...on.map(r=>({...r.t,id:r.id,est:r.est}))]).filter(t=>(t.parts||[t]).some(x=>ids.has(x.id))).length;
+ return n<on.length?`. Закрытые в одно время объединятся: в дневнике будет ${nTr(n)}`:''}
 function saveLabel(){const c=saveCount();return c.n?`Сохранить ${nTr(c.n)}`:c.sn?'Сохранить баланс':'Нечего сохранять'}
 function renderReview(){const el=$('review');const its=IMP.items.filter(x=>x.status==='ok');if(!its.length){el.innerHTML='';return}
- const rows=its.flatMap(x=>x.rows);const seen=new Set();rows.forEach(r=>{const k=dkey(r.t);r.bdup=!r.dup&&seen.has(k);if(r.bdup&&!r.bseen){r.on=false;r.bseen=true}seen.add(k)});
- const dups=rows.filter(r=>r.dup||r.bdup).length,miss=rows.filter(r=>r.t.pnl==null).length;const c=saveCount();
+ markDups(its);const rows=its.flatMap(x=>x.rows);
+ const inJ=rows.filter(r=>r.dup).length,twice=rows.filter(r=>r.bdup).length,miss=rows.filter(r=>r.t.pnl==null).length;const c=saveCount();
  const opt=(r,f,v,l)=>`<option value="${v}"${r.t[f]===v?' selected':''}>${l}</option>`;
  const sel=(r,f)=>`<select class="in" data-r="${r.id}" data-f="${f}" aria-label="${f==='market'?'Рынок':'Сторона'}">${f==='market'?opt(r,f,'crypto','Крипта')+opt(r,f,'gold','Золото'):opt(r,f,'long','Лонг')+opt(r,f,'short','Шорт')}</select>`;
  const inp=(r,f,type,lab,ph)=>`<input class="in${f==='pnl'&&r.t.pnl==null?' miss':''}" data-r="${r.id}" data-f="${f}" type="${type}"${type==='number'?' step="any"'+(f==='pnl'?'':' inputmode="decimal"'):''} value="${esc(r.t[f]==null?'':String(r.t[f]))}" aria-label="${lab}"${ph?` placeholder="${ph}"`:''}>`;
- const flag=r=>r.dup?'<span class="tag">уже в дневнике</span>':r.bdup?'<span class="tag">повтор</span>':r.est?'<span class="tag" data-tip="Время не найдено на скрине\nПоставлено время, когда сделан скрин">время скрина</span>':'';
+ const flag=r=>r.dup?'<span class="tag">уже в дневнике</span>':r.bdup?'<span class="tag">есть на другом скрине</span>':r.est?'<span class="tag" data-tip="Время не найдено на скрине\nПоставлено время, когда сделан скрин">время скрина</span>':'';
  const ck=r=>`<input type="checkbox" class="ck" data-r="${r.id}" data-f="on"${r.on?' checked':''} aria-label="Сохранить сделку ${esc(r.t.symbol)}">`;
  const snaps=its.filter(x=>x.snap).map(x=>{const s=x.snap;const d=parseL(s.date);const pend=rows.filter(r=>r.on&&r.t.pnl!=null&&r.t.market===s.market&&(!d||!tc(r.t)||tc(r.t)<=d)).reduce((a,r)=>a+r.t.pnl,0);const calc=balanceAt(s.market,d?new Date(+d+6e4):null)+pend;const diff=s.balance-calc;
   return `<label class="snapc"><span class="sl"><input type="checkbox" class="ck" data-snap="${s.id}"${s.on?' checked':''}><span>Баланс на скрине, ${MK[s.market].toLowerCase()}: <b>${money(s.balance)}</b>, ${esc(fdt(s.date))}</span></span><span class="sub">${Math.abs(diff)<1?'Совпадает с дневником':`По дневнику ${money(calc)}, разница ${smoney(diff)}. После сохранения сверку можно сделать на обзоре`}</span></label>`}).join('');
- el.innerHTML=`<div class="pn rv"><div class="hd"><div><h2>Проверьте и сохраните</h2><div class="sub">${rows.length?`Найдено ${nTr(rows.length)}`:'Сделок на скринах не найдено'}${dups?`, уже в дневнике или повтор: ${dups}`:''}${miss?`, без P&amp;L: ${miss}, они не сохранятся`:''}</div></div><div class="savebar"><button class="btn ghost" type="button" id="rvDrop">Отменить</button><button class="btn pri" type="button" id="rvSave"${c.n||c.sn?'':' disabled'}>${I('check',17,2)}<span id="rvN">${saveLabel()}</span></button></div></div>${snaps}
+ el.innerHTML=`<div class="pn rv"><div class="hd"><div><h2>Проверьте и сохраните</h2><div class="sub">${rows.length?`Найдено ${nTr(rows.length)}`:'Сделок на скринах не найдено'}${inJ?`, уже в дневнике: ${inJ}`:''}${twice?`, есть на двух скринах: ${twice}`:''}${miss?`, без P&amp;L: ${miss}, они не сохранятся`:''}<span id="rvJ">${joinNote()}</span></div></div><div class="savebar"><button class="btn ghost" type="button" id="rvDrop">Отменить</button><button class="btn pri" type="button" id="rvSave"${c.n||c.sn?'':' disabled'}>${I('check',17,2)}<span id="rvN">${saveLabel()}</span></button></div></div>${snaps}
  ${rows.length?`<div class="ovx"><table class="rvt"><thead><tr><th><span class="sr">Сохранить</span></th><th>Рынок</th><th>Инструмент</th><th>Сторона</th><th>Закрыта</th><th>Объём, $</th><th>P&amp;L, $</th><th><span class="sr">Отметки</span></th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.dup||r.bdup?'dup':''}"><td>${ck(r)}</td><td>${sel(r,'market')}</td><td>${inp(r,'symbol','text','Инструмент')}</td><td>${sel(r,'side')}</td><td>${inp(r,'closedAt','datetime-local','Время закрытия')}</td><td>${inp(r,'volume','number','Объём, $')}</td><td>${inp(r,'pnl','number','P&L, $','нужен P&L')}</td><td>${flag(r)}</td></tr>`).join('')}</tbody></table></div>
  <div class="rvc">${rows.map(r=>`<div class="card${r.dup||r.bdup?' dup':''}"><div class="chd"><label class="ckl">${ck(r)}<span>${esc(r.t.symbol||'Без названия')}</span></label>${flag(r)}</div><div class="fg"><label class="f">Рынок${sel(r,'market')}</label><label class="f">Сторона${sel(r,'side')}</label><label class="f">Инструмент${inp(r,'symbol','text','Инструмент')}</label><label class="f">Закрыта${inp(r,'closedAt','datetime-local','Время закрытия')}</label><label class="f">Объём, $${inp(r,'volume','number','Объём, $')}</label><label class="f">P&amp;L, $${inp(r,'pnl','number','P&L, $','нужен P&L')}</label></div></div>`).join('')}</div>`:''}</div>`}
 function findRow(id){for(const it of IMP.items)for(const r of it.rows)if(r.id===id)return r;return null}
 function onReviewInput(e){const x=e.target;const sid=x.dataset.snap;if(sid){const it=IMP.items.find(i=>i.snap&&i.snap.id===sid);if(it)it.snap.on=x.checked;updSave();return}
  const id=x.dataset.r,f=x.dataset.f;if(!id||!f)return;const r=findRow(id);if(!r)return;
  if(f==='on'){r.on=x.checked;r.touched=true}else if(f==='volume'||f==='pnl'){r.t[f]=num(x.value);if(f==='pnl'){if(r.t.pnl!=null&&!r.touched&&!r.dup&&!r.bdup)r.on=true;qa(`[data-r="${id}"][data-f="pnl"]`,$('review')).forEach(y=>y.classList.toggle('miss',r.t.pnl==null))}}
- else if(f==='symbol')r.t.symbol=x.value.trim().toUpperCase().replace(/[\s/:_-]/g,'');else if(f==='closedAt')r.t.closedAt=x.value||null;else r.t[f]=x.value;
+ else if(f==='symbol')r.t.symbol=x.value.trim().toUpperCase().replace(/[\s/:_-]/g,'');else if(f==='closedAt'){r.t.closedAt=x.value||null;delete r.t.cs;r.est=false}else r.t[f]=x.value;
  qa(`[data-r="${id}"]`,$('review')).forEach(y=>{if(y===x)return;if(y.dataset.f==='on')y.checked=r.on;else if(y.dataset.f===f)y.value=x.value});updSave()}
-function updSave(){const c=saveCount();const b=$('rvSave');if(!b)return;b.disabled=!(c.n||c.sn);$('rvN').textContent=saveLabel()}
+function updSave(){const c=saveCount();const b=$('rvSave');if(!b)return;b.disabled=!(c.n||c.sn);$('rvN').textContent=saveLabel();const j=$('rvJ');if(j)j.textContent=joinNote()}
 const mode=a=>{const m=new Map();let best=null,bn=0;a.forEach(v=>{const n=(m.get(v)||0)+1;m.set(v,n);if(n>bn){bn=n;best=v}});return best};
 async function saveReview(){const its=IMP.items.filter(x=>x.status==='ok');const rows=its.flatMap(x=>x.rows).filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);const snapIts=its.filter(x=>x.snap&&x.snap.on);if(!rows.length&&!snapIts.length)return;
  const btn=$('rvSave');btn.classList.add('busy');btn.disabled=true;const now=lts(new Date());const docs=[],sid=new Map();let lost=0;
  for(const it of its){const mine=rows.filter(r=>r.it===it);if(!mine.length&&!(it.snap&&it.snap.on))continue;
   const doc={id:uid(),date:mode(mine.map(r=>ymd(tc(r.t))))||ymd(new Date(Math.min(Date.now(),it.file.lastModified||Date.now()))),market:mode(mine.map(r=>r.t.market))||(it.snap?it.snap.market:'crypto'),count:mine.length,name:String(it.name).slice(0,80),created:now};
   if(await storeShot(doc,it.file)){docs.push(doc);sid.set(it,doc.id)}else lost++}
- const trades=rows.map(r=>({id:uid(),...r.t,shotId:sid.get(r.it)||null,src:'shot',created:now}));
+ const trades=rows.map(r=>({id:uid(),...r.t,...(r.est?{est:1}:{}),shotId:sid.get(r.it)||null,src:'shot',created:now}));
  const snaps=snapIts.map(x=>({id:x.snap.id,market:x.snap.market,date:x.snap.date,balance:x.snap.balance,shotId:sid.get(x)||null}));
  await putMany('trades',trades,true);await putMany('shots',docs,true);await putMany('snaps',snaps,true);
  its.forEach(it=>URL.revokeObjectURL(it.url));IMP.items=IMP.items.filter(x=>x.status!=='ok');renderAll();
- toast((trades.length?'Сохранено: '+nTr(trades.length):'Баланс сохранён')+(lost?'. Картинку скрина сохранить не удалось':''),false,trades.length?'Открыть':null,()=>go('trades'))}
+ const np=new Set(trades.map(t=>(tradeById(t.id)||t).id)).size;
+ toast((trades.length?'Сохранено: '+nTr(trades.length)+(np<trades.length?`, в дневнике это ${nTr(np)}`:''):'Баланс сохранён')+(lost?'. Картинку скрина сохранить не удалось':''),false,trades.length?'Открыть':null,()=>go('trades'))}
 function dropReview(){IMP.items.forEach(it=>{if(it.ctl)it.ctl.abort();URL.revokeObjectURL(it.url)});IMP.items=[];renderShots();renderReview()}
 const LIB={all:false};
 function renderLib(){const el=$('libP');const a=[...S.shots.values()].filter(s=>shotURL(s.id)).sort((x,y)=>String(y.date+y.created).localeCompare(String(x.date+x.created)));
