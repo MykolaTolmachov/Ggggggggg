@@ -201,6 +201,9 @@ button.acct:hover{border-color:rgba(255,255,255,.2)}
 .xn{font:600 11.5px/1 var(--fu);font-style:normal;color:var(--tx2);background:var(--s3);border-radius:999px;padding:3px 7px;margin-left:7px;letter-spacing:0;vertical-align:1px;font-variant-numeric:tabular-nums}
 .xn .u{font-weight:500;color:var(--tx3)}
 .sym .nm .szl{color:var(--tx2);font-variant-numeric:tabular-nums}
+@media (min-width:861px){.xn.vk{display:none}}
+@media (max-width:1039px){.szm{display:none}}
+@media (min-width:1040px){.szl.vk{display:none}}
 .parts{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0}
 .part{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(76px,auto);gap:14px;align-items:center;width:100%;min-height:44px;padding:8px 14px;font-size:13.5px;color:var(--tx2);cursor:pointer;font-variant-numeric:tabular-nums}
 .part+.part{border-top:1px solid var(--line)}
@@ -668,7 +671,8 @@ details.det .fg{margin-top:14px}
 @media (max-width:1380px){.kp{grid-template-columns:repeat(3,minmax(0,1fr))}.kt:nth-child(4){border-left:0}.kt:nth-child(n+4){border-top:1px solid var(--line)}.insights{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1180px){:root{--side:76px}.brand b,.nav a span,.nav a kbd,.sbtn span,.sbtn kbd,.sync span,.tw{display:none}.nav a,.sbtn{justify-content:center;padding:0}.brand{justify-content:center;padding:4px 0 22px}.sync{justify-content:center;padding:8px 0 2px}.hero,.r3,.r4,.calwrap,.imp,.coach .bd{grid-template-columns:minmax(0,1fr)}.dayp{position:static;max-height:none}.ag>*{grid-column:span 12}.palbtn{min-width:0;width:40px;padding:0;justify-content:center}.palbtn span,.palbtn kbd{display:none}.yr{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:860px){.xn .u{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
-@media (max-width:380px){.xn{font-size:10.5px;padding:2px 4px;margin-left:3px}.tr .sym{gap:7px}.tr .av{width:32px;height:32px}.tr{gap:6px!important;padding-left:10px!important;padding-right:10px!important}}
+@media (max-width:370px){.tr .mid .pill{font-size:11px;padding-left:6px;padding-right:6px}.tr .sym .nm b{font-size:13px}.tr .pl{font-size:12.5px}}
+@media (max-width:410px){.xn{font-size:10.5px;padding:2px 4px;margin-left:3px}.tr .sym{gap:7px}.tr .av{width:32px;height:32px}.tr{gap:6px!important;padding-left:10px!important;padding-right:10px!important}}
 @media (max-width:860px){
  .vgrid{grid-template-columns:1fr 1fr}.vtile b{font-size:18px}
  .sym .nm .vt .vtx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sym .nm .vt{margin-left:6px}
@@ -1169,8 +1173,6 @@ function mkPos(a){if(a.length===1)return a[0];
 function allTrades(){if(memoAll.v===VER)return memoAll.a;const a=positions([...S.trades.values()].filter(t=>tc(t)));const m=new Map();for(const t of a){m.set(t.id,t);if(t.parts)for(const x of t.parts)m.set(x.id,t)}memoAll={v:VER,a,m};return a}
 /* a journal entry by its own id or by the id of any trade inside it */
 const tradeById=id=>{allTrades();return memoAll.m.get(id)||S.trades.get(id)||null};
-/* the table keeps its columns narrow: the size goes under the symbol in place of the market name, which the dot already shows */
-const sizeLine=t=>+t.qty>0?`<span class="sr">${MK[t.market]||''}, </span><span class="szl" title="${esc(t.parts?`${t.parts.length} ${plural(t.parts.length,'сделка','сделки','сделок')}, закрытые вместе`:'Размер сделки')}">${lotN(+t.qty)} ${esc(lotU(t))}</span>`:MK[t.market]||'';
 const rawOf=t=>t.parts?t.parts.map(x=>S.trades.get(x.id)).filter(Boolean):[S.trades.get(t.id)].filter(Boolean);
 /* Marks, notes and tags of a position live on its first trade. Returns only the trades that have to change. */
 function posEdits(T){if(!T.parts)return[T];const raw=rawOf(T),out=[];
@@ -1179,13 +1181,20 @@ function posEdits(T){if(!T.parts)return[T];const raw=rawOf(T),out=[];
 function saveRaw(arr){if(!arr.length)return;if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote();return}return putMany('trades',arr)}
 const savePos=T=>saveRaw(posEdits(T));
 async function delRaw(arr){arr.forEach(t=>S.trades.delete(t.id));bump();if(S.demo){renderAll();return}saveLocal();renderAll();if(S.mode==='cloud'){const done=hold('trades',arr.map(t=>[t.id,null]));for(const t of arr){try{await S.root.collection('trades').doc(t.id).delete()}catch(e){cloudErr(e);break}}done()}}
-/* Badge after the symbol: the size of the whole trade, lots for gold and coins for crypto. Phones show the number alone.
-   A position whose size is unknown falls back to the number of its trades. */
-const NF4=new Intl.NumberFormat('ru-RU',{maximumSignificantDigits:4}),lotN=q=>(q<1000?NF4:NF0).format(q);
-const lotU=t=>t.market==='gold'?(Number.isInteger(+t.qty)?plural(+t.qty,'лот','лота','лотов'):'лота'):base(t.symbol);
-const sizeTag=t=>{const n=t.parts?t.parts.length:0,q=+t.qty,of=n?`${n} ${plural(n,'сделка','сделки','сделок')}, закрытые вместе`:'';
- if(!(q>0))return n?`<i class="xn" title="${esc(of)}"><span class="sr">, </span>×${n}<span class="sr"> сделок в одной</span></i>`:'';
- const sz=lotN(q),u=esc(lotU(t));return `<i class="xn" title="${esc(`Размер: ${sz} `)+u+(of?'. '+esc(of):'')}"><span class="sr">, размер </span>${sz}<span class="u"> ${u}</span></i>`};
+/* Size of the whole trade. Gold: lots. Crypto: volume in the currency on screen, thousands as K with at most two decimals ($6,93K), whole from 100K.
+   Phones show it as a badge after the symbol. On wide screens crypto rows already carry the exact volume, so the badge there is for lots only.
+   An unknown size falls back to the number of trades in the position. */
+const NF4=new Intl.NumberFormat('ru-RU',{maximumSignificantDigits:4}),lotN=q=>(q<1000?NF4:NF0).format(q),NFk=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+const volK=v=>{if(PRIV)return cw('•••');v=Math.abs(+v||0)*FXK();return cw(v>=999500?NFk.format(v/1e6)+'M':v>=99995?NF0.format(v/1e3)+'K':v>=999.5?NFk.format(v/1e3)+'K':NF0.format(v))};
+const lotU=q=>Number.isInteger(q)?plural(q,'лот','лота','лотов'):'лота';
+const sizeOf=t=>t.market==='gold'?(+t.qty>0?[lotN(+t.qty),lotU(+t.qty)]:null):(+t.volume>0?[volK(t.volume),'']:null);
+const sizeHint=t=>t.parts?`${t.parts.length} ${plural(t.parts.length,'сделка','сделки','сделок')}, закрытые вместе`:'';
+const sizeTag=t=>{const z=sizeOf(t),n=t.parts?t.parts.length:0,g=t.market==='gold';if(!z)return n?`<i class="xn" title="${esc(sizeHint(t))}"><span class="sr">, </span>×${n}<span class="sr"> сделок в одной</span></i>`:'';
+ return `<i class="xn${g?'':' vk'}" title="${esc((g?`Размер ${z[0]} ${z[1]}`:`Объём ${money(+t.volume)}`)+(n?'. '+sizeHint(t):''))}"><span class="sr">, ${g?'размер':'объём'} </span>${esc(z[0])}${z[1]?`<span class="u"> ${z[1]}</span>`:''}</i>`};
+/* The table keeps its columns narrow: lots go under the symbol in place of the market name, which the dot already shows.
+   Crypto shows its short volume there only while the volume column is hidden. */
+const sizeLine=t=>{const z=sizeOf(t),mk=MK[t.market]||'',h=esc(sizeHint(t));if(!z)return mk;
+ return t.market==='gold'?`<span class="sr">${mk}, </span><span class="szl" title="${h||'Размер сделки'}">${z[0]} ${z[1]}</span>`:`<span class="szm" title="${h}">${mk}</span><span class="szl vk" title="${h}">${esc(z[0])}</span>`};
 const byMarket=(ts,m=F.market)=>m==='all'?ts:ts.filter(t=>t.market===m);
 function inRange(ts,[a,b]){return ts.filter(t=>{const d=tc(t);return(!a||d>=a)&&(!b||d<b)})}
 const filtered=()=>inRange(byMarket(allTrades()),periodRange());
@@ -1733,7 +1742,7 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=tradeById(id);i
   }})}
 const shotsHTML=a=>a.length?`<div class="dsec"><h3>${a.length>1?'Скрины':'Скрин'}</h3><div class="thumbs">${a.map((u,i)=>`<button type="button" data-tshot="${i}" aria-label="Открыть скрин${a.length>1?' '+(i+1):''}"><img src="${esc(u)}" alt="Скрин, из которого взята сделка"></button>`).join('')}</div></div>`:'';
 const bindShots=(b,a)=>qa('[data-tshot]',b).forEach(x=>{x.onclick=()=>openLb(a[+x.dataset.tshot])});
-const partRow=t=>`<button type="button" class="part" data-part="${esc(t.id)}"><span>${num(t.entry)!=null?esc(fpx(+t.entry)):'—'} → ${num(t.exit)!=null?esc(fpx(+t.exit)):'—'}</span><span class="q">${num(t.qty)!=null?esc(NFq.format(+t.qty)):''}</span><b class="${cls(+t.pnl||0)}">${smoney(+t.pnl||0)}</b></button>`;
+const partRow=t=>`<button type="button" class="part" data-part="${esc(t.id)}"><span>${num(t.entry)!=null?esc(fpx(+t.entry)):'—'} → ${num(t.exit)!=null?esc(fpx(+t.exit)):'—'}</span><span class="q">${esc((sizeOf(t)||[''])[0])}</span><b class="${cls(+t.pnl||0)}">${smoney(+t.pnl||0)}</b></button>`;
 /* one trade inside a position: its own numbers can be fixed, moved out or deleted; marks and notes belong to the position */
 function openPart(id){const t0=S.trades.get(id),P=tradeById(id);if(!t0||!P)return;if(!P.parts)return openTrade(id);const T=clone(t0),sus=[shotURL(T.shotId)].filter(Boolean),p=+T.pnl||0;
  openDrawer({title:T.symbol||'Сделка',sub:esc(`Часть позиции из ${P.parts.length} ${plural(P.parts.length,'сделки','сделок','сделок')}. Закрыта ${fdt(T.closedAt)}`),key:'t:'+id,
