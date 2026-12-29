@@ -210,6 +210,10 @@ button.acct:hover{border-color:rgba(255,255,255,.2)}
 .part:hover{background:rgba(255,255,255,.03)}
 .part:focus-visible{outline:2px solid rgba(243,241,234,.85);outline-offset:-2px;border-radius:12px}
 .part .q{color:var(--tx3)}.part b{text-align:right;font-weight:600}
+.part[data-join] span:first-child{color:var(--tx)}
+.jd{margin-top:16px}.jd .sub{margin:8px 0 0}
+.rvg{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);font-size:14px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.rvg b{font-weight:600}
 .jn{font-size:13px;color:var(--tx2);font-weight:500}
 @media (min-width:861px){#tVerd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#tVerd button{justify-content:flex-start}}
 .tnav{display:flex;align-items:center;gap:2px}
@@ -295,7 +299,7 @@ svg.spk{width:76px;max-width:100%;height:30px;overflow:visible;display:block}
 .sym .nm b{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sym .nm span{font-size:12.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font:600 10px var(--fd);letter-spacing:-.02em;background:var(--s3);color:var(--tx);position:relative}
-.av.l4{font-size:8.6px;letter-spacing:-.04em}.av.l5{font-size:7.4px;letter-spacing:-.05em}
+.av.l4{font-size:7.8px;letter-spacing:-.04em}.av.l5{font-size:6.6px;letter-spacing:-.05em}
 .av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--s1)}
 .av.cr::after{background:var(--cr)}.av.au::after{background:var(--au)}
 .mid{display:flex;align-items:center;gap:10px;color:var(--tx2);font-size:13.5px;white-space:nowrap;overflow:hidden}
@@ -591,7 +595,7 @@ details.det .fg{margin-top:14px}
 .pi kbd,.pi .pr{margin-left:auto}
 .pi .pr{font-weight:600;white-space:nowrap}
 .pi .ps{color:var(--tx3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.toast{position:fixed;left:50%;bottom:24px;z-index:70;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:10px 10px 10px 14px;border-radius:14px;background:#1b1c28;border:1px solid var(--line2);box-shadow:0 20px 50px -10px rgba(0,0,0,.75);font-size:14.5px;font-weight:500;transform:translate(-50%,calc(100% + 40px));visibility:hidden;transition:transform .32s var(--e),visibility 0s .32s}
+.toast{position:fixed;left:50%;bottom:24px;width:max-content;z-index:70;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:10px 10px 10px 14px;border-radius:14px;background:#1b1c28;border:1px solid var(--line2);box-shadow:0 20px 50px -10px rgba(0,0,0,.75);font-size:14.5px;font-weight:500;transform:translate(-50%,calc(100% + 40px));visibility:hidden;transition:transform .32s var(--e),visibility 0s .32s}
 .toast.on{transform:translate(-50%,0);visibility:visible;transition:transform .32s var(--e),visibility 0s}
 .toast button{height:32px;padding:0 12px;border-radius:9px;border:0;background:var(--ivory);color:#0A0B10;font-weight:600;flex:none}
 .toast .ti{color:var(--up);display:flex}
@@ -711,7 +715,8 @@ details.det .fg{margin-top:14px}
  .spec{grid-template-columns:repeat(2,minmax(0,1fr))}.spec div:nth-child(n){border-left:1px solid var(--line)}.spec div:nth-child(odd){border-left:0}
  .fg,.fg.three{grid-template-columns:minmax(0,1fr)}
  .acct{padding:12px}.acct b{font-size:17px}
- .dstrip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.dstrip b{white-space:normal}
+ .rvg{border-bottom:0;padding-bottom:4px}#rvG:not(:empty){margin-bottom:14px}
  .yr{grid-template-columns:repeat(2,minmax(0,1fr))}
  .drop{min-height:250px;padding:24px}
  .pbig{font-size:34px}
@@ -807,7 +812,7 @@ details.det .fg{margin-top:14px}
    <div class="pn tsum" id="tSum"></div>
    <div class="bulk" id="bulk" hidden></div>
    <div class="pn" id="tWrap"><table class="tt" id="tTable"></table><div class="tcards" id="tCards"></div></div>
-   <div class="tfoot"><span id="tCount"></span><label class="ckl jn"><input type="checkbox" class="ck" id="joinCk"><span>Закрытые в одно время считать одной сделкой</span></label><button class="btn sm" id="tMore" type="button" hidden>Показать ещё</button></div>
+   <div class="tfoot"><span id="tCount"></span><label class="ckl jn"><input type="checkbox" class="ck" id="joinCk"><span>Объединять сделки одной позиции</span></label><button class="btn sm" id="tMore" type="button" hidden>Показать ещё</button></div>
   </section>
 
   <section class="view" id="v-calendar" aria-labelledby="pTitle">
@@ -1150,17 +1155,25 @@ const marketName=(m=F.market)=>m==='all'?'Крипта и золото':MK[m];
 const tc=t=>parseL(t.closedAt||t.openedAt);
 const holdMin=t=>{const a=parseL(t.openedAt),b=parseL(t.closedAt);if(!a||!b)return null;const m=(b-a)/6e4;return m>=0?m:null};
 let memoAll={v:-1,a:[]};
-/* Positions. Storage keeps every trade as it was on the screenshot; the journal shows and counts trades of one instrument and side that were
-   closed together as one position with one P&L. Closed together means within 10 seconds when seconds are known, otherwise in the same minute.
-   t.pos overrides that by hand: '-' keeps a trade on its own, any other value is the id of a group the user made. */
+/* Positions. Storage keeps every trade as it was on the screenshot; the journal shows and counts the trades of one position as one, with one P&L.
+   Trades of one instrument and side belong together when they were held at the same time (averaging: one was opened before the other was
+   closed), or were closed together: within 10 seconds when seconds are known, otherwise in the same minute.
+   t.pos is set by hand: '-' keeps a trade on its own, any other value is the id of a group. Trades still join such a group by the rules above,
+   unless its id starts with '!': that group took in trades the user had set apart, so it holds exactly what the user put there. */
 const ctm=t=>+tc(t)+(t.cs||0)*1e3;
 const looseTime=t=>!!t.est||(t.cs==null&&/T00:00/.test(String(t.closedAt||t.openedAt||'')));
 const together=(a,b)=>a.cs!=null&&b.cs!=null?Math.abs(ctm(a)-ctm(b))<=1e4:String(a.closedAt||a.openedAt).slice(0,16)===String(b.closedAt||b.openedAt).slice(0,16);
-function positions(raw){const by=new Map(),out=[],add=(k,t)=>{const a=by.get(k);if(a)a.push(t);else by.set(k,[t])};
- for(const t of raw){if(t.pos==='-'||(!t.pos&&(S.settings.join===false||looseTime(t))))out.push(t);else add(t.pos?'#'+t.pos:[t.market,t.symbol,t.side].join('|'),t)}
- for(const [k,a] of by){a.sort((x,y)=>ctm(x)-ctm(y));if(k[0]==='#'){out.push(mkPos(a));continue}
-  let g=[a[0]];for(let i=1;i<a.length;i++){if(together(a[i-1],a[i]))g.push(a[i]);else{out.push(mkPos(g));g=[a[i]]}}out.push(mkPos(g))}
- return out.sort((x,y)=>ctm(x)-ctm(y))}
+const keyOf=t=>[t.market,t.symbol,t.side].join('|');
+/* from the opening to the closing minute, or null when the opening time is unknown */
+const held=t=>{if(!t.openedAt||!t.closedAt||/T00:00/.test(t.openedAt))return null;const a=+parseL(t.openedAt),b=+parseL(t.closedAt);return a&&a<=b?[a,b]:null};
+function positions(raw){const J=S.settings.join!==false,by=new Map(),man=new Map(),up=new Map();
+ const top=t=>{let r=t;while(up.has(r))r=up.get(r);while(up.has(t)){const n=up.get(t);if(n!==r)up.set(t,r);t=n}return r},tie=(a,b)=>{a=top(a);b=top(b);if(a!==b)up.set(b,a)};
+ for(const t of raw){const m=t.pos||'';if(m==='-')continue;if(m){if(man.has(m))tie(man.get(m),t);else man.set(m,t)}
+  if(J&&m[0]!=='!'&&!looseTime(t)){const k=keyOf(t),a=by.get(k);if(a)a.push(t);else by.set(k,[t])}}
+ for(const a of by.values()){a.sort((x,y)=>ctm(x)-ctm(y));for(let i=1;i<a.length;i++)if(together(a[i-1],a[i]))tie(a[i-1],a[i]);
+  let h=null,end=0;for(const [t,[o,c]] of a.map(t=>[t,held(t)]).filter(x=>x[1]).sort((x,y)=>x[1][0]-y[1][0])){if(h&&o<end){tie(h,t);end=Math.max(end,c)}else{h=t;end=c}}}
+ const g=new Map();for(const t of raw){const r=top(t),a=g.get(r);if(a)a.push(t);else g.set(r,[t])}
+ return[...g.values()].map(a=>mkPos(a.sort((x,y)=>ctm(x)-ctm(y)))).sort((x,y)=>ctm(x)-ctm(y))}
 function mkPos(a){if(a.length===1)return a[0];
  const parts=[...a].sort((x,y)=>x.id<y.id?-1:1),last=a[a.length-1],l=parts[0];
  const sum=f=>{const v=parts.map(t=>num(t[f])).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0):null};
@@ -1180,6 +1193,12 @@ function posEdits(T){if(!T.parts)return[T];const raw=rawOf(T),out=[];
   set('notes',T.notes,'');set('setup',T.setup,'');set('emotion',T.emotion,'');set('verdict',T.verdict,'');set('rating',T.rating,0);set('tags',T.tags,[]);set('risk',T.risk,null);if(ch)out.push(x)});return out}
 function saveRaw(arr){if(!arr.length)return;if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote();return}return putMany('trades',arr)}
 const savePos=T=>saveRaw(posEdits(T));
+/* joining by hand; joinAll returns the way back */
+const groupId=raw=>(raw.some(t=>/^[-!]/.test(t.pos||''))?'!':'')+uid(),tieRaw=(raw,g=groupId(raw))=>raw.map(t=>({...clone(t),pos:g}));
+function joinAll(a){const before=a.flatMap(rawOf).map(clone);saveRaw(tieRaw(before));return()=>saveRaw(before)}
+/* the time between two journal entries, 0 when they overlap, and the entries of the same instrument and side closest to this one */
+const gapOf=(a,b)=>{const sp=t=>{const c=+tc(t);return[Math.min(+parseL(t.openedAt)||c,c),c]},[x,y]=sp(a),[u,v]=sp(b);return Math.max(0,x-v,u-y)};
+const nearTo=(T,skip)=>allTrades().filter(t=>t.id!==T.id&&keyOf(t)===keyOf(T)&&!(skip&&skip(t))).map(t=>[gapOf(T,t),t]).filter(x=>x[0]<=7*864e5).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 async function delRaw(arr){arr.forEach(t=>S.trades.delete(t.id));bump();if(S.demo){renderAll();return}saveLocal();renderAll();if(S.mode==='cloud'){const done=hold('trades',arr.map(t=>[t.id,null]));for(const t of arr){try{await S.root.collection('trades').doc(t.id).delete()}catch(e){cloudErr(e);break}}done()}}
 /* Size of the whole trade. Gold: lots. Crypto: volume in the currency on screen, thousands as K with at most two decimals ($6,93K), whole from 100K.
    Phones show it as a badge after the symbol. On wide screens crypto rows already carry the exact volume, so the badge there is for lots only.
@@ -1188,7 +1207,7 @@ const NF4=new Intl.NumberFormat('ru-RU',{maximumSignificantDigits:4}),lotN=q=>(q
 const volK=v=>{if(PRIV)return cw('•••');v=Math.abs(+v||0)*FXK();return cw(v>=999500?NFk.format(v/1e6)+'M':v>=99995?NF0.format(v/1e3)+'K':v>=999.5?NFk.format(v/1e3)+'K':NF0.format(v))};
 const lotU=q=>Number.isInteger(q)?plural(q,'лот','лота','лотов'):'лота';
 const sizeOf=t=>t.market==='gold'?(+t.qty>0?[lotN(+t.qty),lotU(+t.qty)]:null):(+t.volume>0?[volK(t.volume),'']:null);
-const sizeHint=t=>t.parts?`${t.parts.length} ${plural(t.parts.length,'сделка','сделки','сделок')}, закрытые вместе`:'';
+const sizeHint=t=>t.parts?`${t.parts.length} ${plural(t.parts.length,'сделка','сделки','сделок')} в одной позиции`:'';
 const sizeTag=t=>{const z=sizeOf(t),n=t.parts?t.parts.length:0,g=t.market==='gold';if(!z)return n?`<i class="xn" title="${esc(sizeHint(t))}"><span class="sr">, </span>×${n}<span class="sr"> сделок в одной</span></i>`:'';
  return `<i class="xn${g?'':' vk'}" title="${esc((g?`Размер ${z[0]} ${z[1]}`:`Объём ${money(+t.volume)}`)+(n?'. '+sizeHint(t):''))}"><span class="sr">, ${g?'размер':'объём'} </span>${esc(z[0])}${z[1]?`<span class="u"> ${z[1]}</span>`:''}</i>`};
 /* The table keeps its columns narrow: lots go under the symbol in place of the market name, which the dot already shows.
@@ -1658,7 +1677,7 @@ function renderBulk(){const bk=$('bulk');if(!TV.sel.size){bk.hidden=true;return}
   $('bkTagB').onclick=()=>{const tg=$('bkTag').value.trim();if(!tg){$('bkTag').focus();return}const n=picked().length;saveRaw(each(x=>{x.tags=[...new Set([...(x.tags||[]),tg])]}));$('bkTag').value='';toast(`Тег «${tg}» добавлен к ${nTr(n)}`)};
   $('bkVerd').onchange=()=>{const v=$('bkVerd').value;if(!v)return;$('bkVerd').value='';const nv=VL[v]?v:'',n=picked().length;if(!n)return;saveRaw(each(x=>{x.verdict=nv}));toast(nv?`Отмечено «${VL[nv]}»: ${nTr(n)}`:`Отметка снята: ${nTr(n)}`)};
   $('bkJoin').onclick=()=>{const a=picked();if(a.length<2)return;if(new Set(a.map(t=>[t.market,t.symbol,t.side].join('|'))).size>1){toast('Объединить можно сделки по одному инструменту и в одну сторону.',true);return}
-   const before=a.flatMap(rawOf).map(clone),g=uid(),raw=before.map(t=>({...clone(t),pos:g}));TV.sel.clear();saveRaw(raw);toast(`Объединено в одну позицию: ${nTr(a.length)}`,false,'Вернуть',()=>saveRaw(before))};
+   TV.sel.clear();const back=joinAll(a);toast(`Объединено в одну позицию: ${nTr(a.length)}`,false,'Вернуть',back)};
   $('bkDel').onclick=async()=>{const n=picked().length,arr=picked().flatMap(rawOf);TV.sel.clear();await delRaw(arr);toast(`Удалено: ${nTr(n)}`,false,'Вернуть',()=>{if(S.demo){arr.forEach(t=>S.trades.set(t.id,t));bump();renderAll()}else putMany('trades',arr)})};
   $('bkX').onclick=()=>{TV.sel.clear();renderTrades()}}
  bk.hidden=false;$('bkN').textContent='Выбрано: '+TV.sel.size;$('bkJoin').hidden=TV.sel.size<2;$('dlTags').innerHTML=allTags().map(t=>`<option value="${esc(t)}">`).join('')}
@@ -1667,7 +1686,7 @@ segOn('fSide',v=>{TV.side=v;TV.keep.clear();renderTrades()});segOn('fRes',v=>{TV
 $('fSym').onchange=()=>{TV.sym=$('fSym').value;TV.keep.clear();renderTrades()};$('fTag').onchange=()=>{TV.tag=$('fTag').value;TV.keep.clear();renderTrades()};
 $('fVerd').onchange=()=>{TV.vf=$('fVerd').value;TV.keep.clear();renderTrades()};
 $('tMore').onclick=()=>{TV.lim+=100;renderTrades()};
-$('joinCk').onchange=()=>{const on=$('joinCk').checked;TV.sel.clear();TV.keep.clear();if(S.demo){S.settings.join=on;bump();renderAll()}else updSettings(x=>{x.join=on});toast(on?'Закрытые в одно время теперь одна сделка':'Каждая сделка теперь отдельно')};
+$('joinCk').onchange=()=>{const on=$('joinCk').checked;TV.sel.clear();TV.keep.clear();if(S.demo){S.settings.join=on;bump();renderAll()}else updSettings(x=>{x.join=on});toast(on?'Сделки одной позиции теперь считаются одной':'Каждая сделка теперь отдельно')};
 $('tWrap').addEventListener('click',e=>{const b=e.target.closest('th button[data-k]');if(b){const k=b.dataset.k;if(TV.sort===k)TV.dir*=-1;else{TV.sort=k;TV.dir=k==='symbol'?1:-1}renderTrades();const nb=$('tTable').querySelector(`th button[data-k="${k}"]`);if(nb)nb.focus();return}if(e.target.closest('#tReset')){TV.q='';TV.side='';TV.res='';TV.sym='';TV.tag='';TV.vf='';TV.keep.clear();$('q').value='';renderTrades()}});
 $('tTable').addEventListener('change',e=>{const c=e.target;if(c.dataset.vs){setVerdict(c.dataset.vs,c.value);return}if(c.id==='ckAll'){const shown=tradeList().slice(0,TV.lim);shown.forEach(t=>c.checked?TV.sel.add(t.id):TV.sel.delete(t.id));renderTrades();return}if(c.dataset.ck){c.checked?TV.sel.add(c.dataset.ck):TV.sel.delete(c.dataset.ck);c.closest('tr').classList.toggle('sel',c.checked);const all=$('ckAll');if(all){const shown=tradeList().slice(0,TV.lim);all.checked=shown.length>0&&shown.every(t=>TV.sel.has(t.id))}renderBulk()}});
 $('csvBtn').innerHTML=`${I('dl',17)}<span>CSV</span>`;$('csvBtn').title='Скачать показанные сделки в CSV';$('csvBtn').onclick=exportCSV;
@@ -1703,10 +1722,11 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=tradeById(id);i
  const ni=TNAV.ids.indexOf(id),nn=TNAV.ids.length;
  const T=clone(t0);let tm=0,dirty=false;const flush=()=>{clearTimeout(tm);if(dirty){dirty=false;savePos(T)}};const save=fast=>{dirty=true;clearTimeout(tm);if(fast)flush();else tm=setTimeout(flush,500)};
  const p=+T.pnl||0;const R=+T.risk>0?p/+T.risk:null;const has=v=>v!=null&&v!=='';const gold=T.market==='gold',pn=T.parts?T.parts.length:0;const sus=[...new Set((T.parts||[T]).map(t=>shotURL(t.shotId)).filter(Boolean))];
+ const near=nearTo(T).slice(0,8);
  const sub=`${T.side==='short'?'Шорт':'Лонг'}, ${(MK[T.market]||'').toLowerCase()}. Закрыта ${fdt(T.closedAt)}${pn?`, одной позицией из ${pn} ${plural(pn,'сделки','сделок','сделок')}`:''}`;
  const tags=[...new Set([...(T.tags||[]),...allTags()])].slice(0,16);
  const body=`<div class="pbig ${cls(p)}">${smoney(p)}</div><div class="sub" style="margin-top:6px" id="tRline">${R!=null?`Результат ${R>0?'+':''}${fx(R,1)}R при риске ${money(+T.risk)}`:'Укажите риск ниже, и здесь появится результат в R'}</div>
- <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>${pn?'Средний вход → выход':'Вход → выход'}</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>${volCalc(T)}
+ <div class="dstrip"><div><small>Объём</small><b>${has(T.volume)?money(+T.volume,false):'—'}</b></div><div><small>${pn?'Средний вход → выход':'Вход → выход'}</small><b>${has(T.entry)?esc(fpx(+T.entry)):'—'} → ${has(T.exit)?esc(fpx(+T.exit)):'—'}</b></div><div><small>В сделке</small><b>${fdur(holdMin(T))}</b></div><div><small>${gold?'Лоты':'Плечо'}</small><b>${gold?(has(T.qty)?esc(NFq.format(+T.qty)):'—'):(has(T.leverage)?'×'+esc(T.leverage):'—')}</b></div></div>${volCalc(T)}${near.length?`<details class="det jd" id="tJoin"><summary>${I('right',16)}Объединить с другой сделкой</summary><p class="sub">${esc(T.symbol)}, ${T.side==='short'?'шорт':'лонг'}. Выберите сделку, и её P&amp;L сложится с этой</p><div class="parts">${near.map(joinRow).join('')}</div></details>`:''}
  <div class="dsec"><h3>Почему такой результат<span>одна отметка на сделку</span></h3><div class="chips" id="tVerd" role="group" aria-label="Почему такой результат">${VERD.map(([k,l,ic])=>`<button type="button" data-vd="${k}" aria-pressed="${T.verdict===k}">${I(ic,15,2)}${l}</button>`).join('')}</div></div>
  <div class="dsec"><h3><label for="tNote">Заметка</label></h3><textarea class="in" id="tNote" rows="4" placeholder="Почему вошли, что пошло по плану, что нет" data-autofocus>${esc(T.notes||'')}</textarea></div>
  <div class="dsec"><h3><label for="tSetup">Сетап</label></h3><input class="in" id="tSetup" list="dlSetups" value="${esc(T.setup||'')}" placeholder="Например, пробой уровня" maxlength="60"><datalist id="dlSetups">${allSetups().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
@@ -1732,7 +1752,9 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=tradeById(id);i
    b.querySelector('#tEmo').addEventListener('click',e=>{const x=e.target.closest('[data-em]');if(!x)return;T.emotion=T.emotion===x.dataset.em?'':x.dataset.em;qa('[data-em]',b).forEach(y=>y.setAttribute('aria-pressed',String(y.dataset.em===T.emotion)));save(true)});
    b.querySelector('#tRate').addEventListener('click',e=>{const x=e.target.closest('[data-r]');if(!x)return;const n=+x.dataset.r;T.rating=+T.rating===n?0:n;qa('[data-r]',b).forEach(y=>{y.classList.toggle('on',+y.dataset.r<=T.rating);y.setAttribute('aria-pressed',String(+y.dataset.r===T.rating))});save(true)});
    bindShots(b,sus);
-   if(pn){b.querySelector('.parts').addEventListener('click',e=>{const x=e.target.closest('[data-part]');if(x)openPart(x.dataset.part)});
+   if(near.length)b.querySelector('#tJoin .parts').addEventListener('click',e=>{const x=e.target.closest('[data-join]');if(!x)return;flush();const a=tradeById(id),o=tradeById(x.dataset.join);if(!a||!o||a===o)return;
+    const one=rawOf(a)[0].id,back=joinAll([a,o]);openTrade((tradeById(one)||a).id);toast('Теперь это одна сделка',false,'Вернуть',()=>{back();closeDrawer()})});
+   if(pn){b.querySelector('#tParts .parts').addEventListener('click',e=>{const x=e.target.closest('[data-part]');if(x)openPart(x.dataset.part)});
     b.querySelector('#tSplit').onclick=()=>{flush();const before=rawOf(T).map(clone);
      /* the marks of the position stay on every part, so nothing looks lost after the split */
      saveRaw(before.map(t=>({...clone(t),pos:'-',verdict:t.verdict||T.verdict,setup:t.setup||T.setup,emotion:t.emotion||T.emotion,tags:(t.tags||[]).length?t.tags:T.tags})));closeDrawer();toast(`Позиция разделена: ${nTr(pn)}`,false,'Вернуть',()=>saveRaw(before))}}
@@ -1743,6 +1765,7 @@ function openTrade(id,via){if(!id)return openNewTrade();const t0=tradeById(id);i
 const shotsHTML=a=>a.length?`<div class="dsec"><h3>${a.length>1?'Скрины':'Скрин'}</h3><div class="thumbs">${a.map((u,i)=>`<button type="button" data-tshot="${i}" aria-label="Открыть скрин${a.length>1?' '+(i+1):''}"><img src="${esc(u)}" alt="Скрин, из которого взята сделка"></button>`).join('')}</div></div>`:'';
 const bindShots=(b,a)=>qa('[data-tshot]',b).forEach(x=>{x.onclick=()=>openLb(a[+x.dataset.tshot])});
 const partRow=t=>`<button type="button" class="part" data-part="${esc(t.id)}"><span>${num(t.entry)!=null?esc(fpx(+t.entry)):'—'} → ${num(t.exit)!=null?esc(fpx(+t.exit)):'—'}</span><span class="q">${esc((sizeOf(t)||[''])[0])}</span><b class="${cls(+t.pnl||0)}">${smoney(+t.pnl||0)}</b></button>`;
+const joinRow=t=>`<button type="button" class="part" data-join="${esc(t.id)}"><span>${esc(fdt(t.closedAt))}${t.parts?', '+nTr(t.parts.length):''}</span><span class="q">${esc((sizeOf(t)||[''])[0])}</span><b class="${cls(+t.pnl||0)}">${smoney(+t.pnl||0)}</b></button>`;
 /* one trade inside a position: its own numbers can be fixed, moved out or deleted; marks and notes belong to the position */
 function openPart(id){const t0=S.trades.get(id),P=tradeById(id);if(!t0||!P)return;if(!P.parts)return openTrade(id);const T=clone(t0),sus=[shotURL(T.shotId)].filter(Boolean),p=+T.pnl||0;
  openDrawer({title:T.symbol||'Сделка',sub:esc(`Часть позиции из ${P.parts.length} ${plural(P.parts.length,'сделки','сделок','сделок')}. Закрыта ${fdt(T.closedAt)}`),key:'t:'+id,
@@ -2036,7 +2059,7 @@ async function prepImages(file,L){const bm=await loadImg(file);const W=bm.width,
 function imgLimits(){if(IMP.engine==='api')return{px:3.7e6,edge:2576,n:6,bytes:4.5e6};const im=AI.lim&&AI.lim.images||{};return{px:1.15e6,edge:1568,n:Math.max(1,Math.min(5,+im.maxCount||5)),bytes:Math.min(4.5e6,+im.maxInputBytes||4.5e6)}}
 
 /* ================= импорт ================= */
-const IMP={market:'auto',engine:'',items:[],busy:0};
+const IMP={market:'auto',engine:'',items:[],busy:0,tie:new Map()};
 const NUL=t=>({anyOf:[{type:t},{type:'null'}]});
 const TSCHEMA={type:'object',additionalProperties:false,required:['trades','balance','notes'],properties:{
  trades:{type:'array',items:{type:'object',additionalProperties:false,required:['market','symbol','side','openedAt','closedAt','entry','exit','qty','volume','leverage','fee','pnl','ticket'],properties:{market:{type:'string',enum:['crypto','gold']},symbol:{type:'string'},side:{type:'string',enum:['long','short']},openedAt:NUL('string'),closedAt:NUL('string'),entry:NUL('number'),exit:NUL('number'),qty:NUL('number'),volume:NUL('number'),leverage:NUL('number'),fee:NUL('number'),pnl:NUL('number'),ticket:NUL('string')}}},
@@ -2138,14 +2161,29 @@ function renderShots(){const el=$('shots');el.innerHTML=IMP.items.map(shotHTML).
 function renderShot(it,light){const el=document.getElementById('sh-'+it.id);if(!el){renderShots();return}if(light){const s=el.querySelector('.st2>span:last-child');if(s){s.textContent=it.prog;return}}el.outerHTML=shotHTML(it);it.drawn=true}
 function revRows(){return IMP.items.filter(x=>x.status==='ok').flatMap(x=>x.rows)}
 function saveCount(){const rows=revRows().filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);const sn=IMP.items.filter(x=>x.status==='ok'&&x.snap&&x.snap.on).length;return{n:rows.length,sn}}
-/* how many journal entries the chosen rows will become */
-function joinNote(){const on=revRows().filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);if(on.length<2)return '';const ids=new Set(on.map(r=>r.id));
- const n=positions([...(S.demo?[]:[...S.trades.values()].filter(t=>tc(t))),...on.map(r=>({...r.t,id:r.id,est:r.est}))]).filter(t=>(t.parts||[t]).some(x=>ids.has(x.id))).length;
- return n<on.length?`. Закрытые в одно время объединятся: в дневнике будет ${nTr(n)}`:''}
+/* What the chosen rows will become. Rows that belong to one position join by themselves; IMP.tie holds what the user decided for an instrument
+   and side: 'all' makes the rows one trade, a trade id adds them to that journal trade. Returns the rows as trades and the journal trades that change. */
+const revOn=()=>revRows().filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);
+function revPlan(){const by=new Map(),docs=[],moved=[];for(const r of revOn()){const k=keyOf(r.t),a=by.get(k);if(a)a.push(r);else by.set(k,[r])}
+ for(const [k,a] of by){let d=a.map(r=>({...r.t,id:r.id,...(r.est?{est:1}:{})}));const v=IMP.tie.get(k);
+  if(v){const T=v==='all'?null:tradeById(v),old=T?rawOf(T):[];if(T||v==='all'){const g=groupId(old);d=tieRaw(d,g);moved.push(...tieRaw(old,g))}}docs.push(...d)}
+ const ch=new Map(moved.map(t=>[t.id,t])),ids=new Set(docs.map(t=>t.id)),J=S.demo?[]:[...S.trades.values()].filter(t=>tc(t));
+ return{by,docs,moved,ids,out:positions([...J.map(t=>ch.get(t.id)||t),...docs]).filter(t=>(t.parts||[t]).some(x=>ids.has(x.id)))}}
+function joinNote(P=revPlan()){const n=P.out.length;return n<P.docs.length?`. Сделки одной позиции объединятся: в дневнике будет ${nTr(n)}`:''}
+/* one line for an instrument and side where something joins or could be joined */
+function tieHTML(P=revPlan()){let h='';
+ for(const [k,a] of P.by){const v=IMP.tie.get(k),ps=P.out.filter(t=>keyOf(t)===k),n=ps.length;if(!n)continue;const t0=a[0].t,old=ps.find(t=>(t.parts||[]).some(x=>!P.ids.has(x.id))),inPs=new Set(ps.flatMap(t=>(t.parts||[t]).map(x=>x.id)));
+  const c=v||old||S.demo?null:ps.map(t=>nearTo(t,x=>rawOf(x).some(y=>inPs.has(y.id)))[0]).filter(Boolean).sort((x,y)=>Math.min(...ps.map(t=>gapOf(t,x)))-Math.min(...ps.map(t=>gapOf(t,y))))[0];
+  if(a.length<2&&!old&&!c)continue;
+  const was=old?old.parts.filter(x=>!P.ids.has(x.id)):[],wd=was.length?fdt(was.map(x=>x.closedAt||x.openedAt).sort().pop()):'';
+  const txt=old&&n===1?`${a.length>1?nTr(a.length)+' добавятся':'добавится'} к сделке от ${esc(wd)}, общий P&amp;L станет <b class="${cls(old.pnl)}">${smoney(old.pnl)}</b>`:n===1&&a.length>1?`${nTr(a.length)} ${plural(a.length,'станет','станут','станут')} одной, общий P&amp;L <b class="${cls(ps[0].pnl)}">${smoney(ps[0].pnl)}</b>`:a.length>1?(n<a.length?`${nTr(a.length)}, в дневнике будет ${n}`:`${nTr(a.length)}, каждая отдельно`):`1 сделка, <b class="${cls(ps[0].pnl)}">${smoney(ps[0].pnl)}</b>`;
+  const btn=(val,l)=>`<button type="button" class="btn sm" data-tie="${esc(k)}" data-v="${esc(val)}">${l}</button>`;
+  h+=`<div class="rvg"><div>${esc(t0.symbol)}, ${t0.side==='short'?'шорт':'лонг'}: ${txt}</div><div class="row-b">${v?btn('','Отменить'):(n>1?btn('all','Объединить в одну'):'')+(c?btn(rawOf(c)[0].id,`Добавить к сделке от ${esc(fdt(c.closedAt))}, ${smoney(+c.pnl||0)}`):'')}</div></div>`}
+ return h}
 function saveLabel(){const c=saveCount();return c.n?`Сохранить ${nTr(c.n)}`:c.sn?'Сохранить баланс':'Нечего сохранять'}
 function renderReview(){const el=$('review');const its=IMP.items.filter(x=>x.status==='ok');if(!its.length){el.innerHTML='';return}
  markDups(its);const rows=its.flatMap(x=>x.rows);
- const inJ=rows.filter(r=>r.dup).length,twice=rows.filter(r=>r.bdup).length,miss=rows.filter(r=>r.t.pnl==null).length;const c=saveCount();
+ const inJ=rows.filter(r=>r.dup).length,twice=rows.filter(r=>r.bdup).length,miss=rows.filter(r=>r.t.pnl==null).length;const c=saveCount(),PL=revPlan();
  const opt=(r,f,v,l)=>`<option value="${v}"${r.t[f]===v?' selected':''}>${l}</option>`;
  const sel=(r,f)=>`<select class="in" data-r="${r.id}" data-f="${f}" aria-label="${f==='market'?'Рынок':'Сторона'}">${f==='market'?opt(r,f,'crypto','Крипта')+opt(r,f,'gold','Золото'):opt(r,f,'long','Лонг')+opt(r,f,'short','Шорт')}</select>`;
  const inp=(r,f,type,lab,ph)=>`<input class="in${f==='pnl'&&r.t.pnl==null?' miss':''}" data-r="${r.id}" data-f="${f}" type="${type}"${type==='number'?' step="any"'+(f==='pnl'?'':' inputmode="decimal"'):''} value="${esc(r.t[f]==null?'':String(r.t[f]))}" aria-label="${lab}"${ph?` placeholder="${ph}"`:''}>`;
@@ -2153,7 +2191,7 @@ function renderReview(){const el=$('review');const its=IMP.items.filter(x=>x.sta
  const ck=r=>`<input type="checkbox" class="ck" data-r="${r.id}" data-f="on"${r.on?' checked':''} aria-label="Сохранить сделку ${esc(r.t.symbol)}">`;
  const snaps=its.filter(x=>x.snap).map(x=>{const s=x.snap;const d=parseL(s.date);const pend=rows.filter(r=>r.on&&r.t.pnl!=null&&r.t.market===s.market&&(!d||!tc(r.t)||tc(r.t)<=d)).reduce((a,r)=>a+r.t.pnl,0);const calc=balanceAt(s.market,d?new Date(+d+6e4):null)+pend;const diff=s.balance-calc;
   return `<label class="snapc"><span class="sl"><input type="checkbox" class="ck" data-snap="${s.id}"${s.on?' checked':''}><span>Баланс на скрине, ${MK[s.market].toLowerCase()}: <b>${money(s.balance)}</b>, ${esc(fdt(s.date))}</span></span><span class="sub">${Math.abs(diff)<1?'Совпадает с дневником':`По дневнику ${money(calc)}, разница ${smoney(diff)}. После сохранения сверку можно сделать на обзоре`}</span></label>`}).join('');
- el.innerHTML=`<div class="pn rv"><div class="hd"><div><h2>Проверьте и сохраните</h2><div class="sub">${rows.length?`Найдено ${nTr(rows.length)}`:'Сделок на скринах не найдено'}${inJ?`, уже в дневнике: ${inJ}`:''}${twice?`, есть на двух скринах: ${twice}`:''}${miss?`, без P&amp;L: ${miss}, они не сохранятся`:''}<span id="rvJ">${joinNote()}</span></div></div><div class="savebar"><button class="btn ghost" type="button" id="rvDrop">Отменить</button><button class="btn pri" type="button" id="rvSave"${c.n||c.sn?'':' disabled'}>${I('check',17,2)}<span id="rvN">${saveLabel()}</span></button></div></div>${snaps}
+ el.innerHTML=`<div class="pn rv"><div class="hd"><div><h2>Проверьте и сохраните</h2><div class="sub">${rows.length?`Найдено ${nTr(rows.length)}`:'Сделок на скринах не найдено'}${inJ?`, уже в дневнике: ${inJ}`:''}${twice?`, есть на двух скринах: ${twice}`:''}${miss?`, без P&amp;L: ${miss}, они не сохранятся`:''}<span id="rvJ">${joinNote(PL)}</span></div></div><div class="savebar"><button class="btn ghost" type="button" id="rvDrop">Отменить</button><button class="btn pri" type="button" id="rvSave"${c.n||c.sn?'':' disabled'}>${I('check',17,2)}<span id="rvN">${saveLabel()}</span></button></div></div>${snaps}<div id="rvG">${tieHTML(PL)}</div>
  ${rows.length?`<div class="ovx"><table class="rvt"><thead><tr><th><span class="sr">Сохранить</span></th><th>Рынок</th><th>Инструмент</th><th>Сторона</th><th>Закрыта</th><th>Объём, $</th><th>P&amp;L, $</th><th><span class="sr">Отметки</span></th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.dup||r.bdup?'dup':''}"><td>${ck(r)}</td><td>${sel(r,'market')}</td><td>${inp(r,'symbol','text','Инструмент')}</td><td>${sel(r,'side')}</td><td>${inp(r,'closedAt','datetime-local','Время закрытия')}</td><td>${inp(r,'volume','number','Объём, $')}</td><td>${inp(r,'pnl','number','P&L, $','нужен P&L')}</td><td>${flag(r)}</td></tr>`).join('')}</tbody></table></div>
  <div class="rvc">${rows.map(r=>`<div class="card${r.dup||r.bdup?' dup':''}"><div class="chd"><label class="ckl">${ck(r)}<span>${esc(r.t.symbol||'Без названия')}</span></label>${flag(r)}</div><div class="fg"><label class="f">Рынок${sel(r,'market')}</label><label class="f">Сторона${sel(r,'side')}</label><label class="f">Инструмент${inp(r,'symbol','text','Инструмент')}</label><label class="f">Закрыта${inp(r,'closedAt','datetime-local','Время закрытия')}</label><label class="f">Объём, $${inp(r,'volume','number','Объём, $')}</label><label class="f">P&amp;L, $${inp(r,'pnl','number','P&L, $','нужен P&L')}</label></div></div>`).join('')}</div>`:''}</div>`}
 function findRow(id){for(const it of IMP.items)for(const r of it.rows)if(r.id===id)return r;return null}
@@ -2162,20 +2200,21 @@ function onReviewInput(e){const x=e.target;const sid=x.dataset.snap;if(sid){cons
  if(f==='on'){r.on=x.checked;r.touched=true}else if(f==='volume'||f==='pnl'){r.t[f]=num(x.value);if(f==='pnl'){if(r.t.pnl!=null&&!r.touched&&!r.dup&&!r.bdup)r.on=true;qa(`[data-r="${id}"][data-f="pnl"]`,$('review')).forEach(y=>y.classList.toggle('miss',r.t.pnl==null))}}
  else if(f==='symbol')r.t.symbol=x.value.trim().toUpperCase().replace(/[\s/:_-]/g,'');else if(f==='closedAt'){r.t.closedAt=x.value||null;delete r.t.cs;r.est=false}else r.t[f]=x.value;
  qa(`[data-r="${id}"]`,$('review')).forEach(y=>{if(y===x)return;if(y.dataset.f==='on')y.checked=r.on;else if(y.dataset.f===f)y.value=x.value});updSave()}
-function updSave(){const c=saveCount();const b=$('rvSave');if(!b)return;b.disabled=!(c.n||c.sn);$('rvN').textContent=saveLabel();const j=$('rvJ');if(j)j.textContent=joinNote()}
+function updSave(){const c=saveCount();const b=$('rvSave');if(!b)return;b.disabled=!(c.n||c.sn);$('rvN').textContent=saveLabel();const P=revPlan();$('rvJ').textContent=joinNote(P);$('rvG').innerHTML=tieHTML(P)}
 const mode=a=>{const m=new Map();let best=null,bn=0;a.forEach(v=>{const n=(m.get(v)||0)+1;m.set(v,n);if(n>bn){bn=n;best=v}});return best};
 async function saveReview(){const its=IMP.items.filter(x=>x.status==='ok');const rows=its.flatMap(x=>x.rows).filter(r=>r.on&&r.t.pnl!=null&&r.t.symbol);const snapIts=its.filter(x=>x.snap&&x.snap.on);if(!rows.length&&!snapIts.length)return;
  const btn=$('rvSave');btn.classList.add('busy');btn.disabled=true;const now=lts(new Date());const docs=[],sid=new Map();let lost=0;
  for(const it of its){const mine=rows.filter(r=>r.it===it);if(!mine.length&&!(it.snap&&it.snap.on))continue;
   const doc={id:uid(),date:mode(mine.map(r=>ymd(tc(r.t))))||ymd(new Date(Math.min(Date.now(),it.file.lastModified||Date.now()))),market:mode(mine.map(r=>r.t.market))||(it.snap?it.snap.market:'crypto'),count:mine.length,name:String(it.name).slice(0,80),created:now};
   if(await storeShot(doc,it.file)){docs.push(doc);sid.set(it,doc.id)}else lost++}
- const trades=rows.map(r=>({id:uid(),...r.t,...(r.est?{est:1}:{}),shotId:sid.get(r.it)||null,src:'shot',created:now}));
+ const PL=revPlan(),pos=new Map(PL.docs.filter(t=>t.pos).map(t=>[t.id,t.pos]));
+ const trades=rows.map(r=>({id:uid(),...r.t,...(r.est?{est:1}:{}),...(pos.has(r.id)?{pos:pos.get(r.id)}:{}),shotId:sid.get(r.it)||null,src:'shot',created:now}));
  const snaps=snapIts.map(x=>({id:x.snap.id,market:x.snap.market,date:x.snap.date,balance:x.snap.balance,shotId:sid.get(x)||null}));
- await putMany('trades',trades,true);await putMany('shots',docs,true);await putMany('snaps',snaps,true);
+ await putMany('trades',[...trades,...PL.moved],true);IMP.tie.clear();await putMany('shots',docs,true);await putMany('snaps',snaps,true);
  its.forEach(it=>URL.revokeObjectURL(it.url));IMP.items=IMP.items.filter(x=>x.status!=='ok');renderAll();
- const np=new Set(trades.map(t=>(tradeById(t.id)||t).id)).size;
- toast((trades.length?'Сохранено: '+nTr(trades.length)+(np<trades.length?`, в дневнике это ${nTr(np)}`:''):'Баланс сохранён')+(lost?'. Картинку скрина сохранить не удалось':''),false,trades.length?'Открыть':null,()=>go('trades'))}
-function dropReview(){IMP.items.forEach(it=>{if(it.ctl)it.ctl.abort();URL.revokeObjectURL(it.url)});IMP.items=[];renderShots();renderReview()}
+ const mine=new Set(trades.map(t=>t.id)),ps=[...new Set(trades.map(t=>tradeById(t.id)||t))],np=ps.length,ext=ps.some(t=>(t.parts||[]).some(x=>!mine.has(x.id)));
+ toast((trades.length?'Сохранено: '+nTr(trades.length)+(ext&&np===1?`, ${trades.length>1?'добавлены':'добавлена'} к позиции`:np<trades.length?`, в дневнике это ${nTr(np)}`:''):'Баланс сохранён')+(lost?'. Картинку скрина сохранить не удалось':''),false,trades.length?'Открыть':null,()=>go('trades'))}
+function dropReview(){IMP.items.forEach(it=>{if(it.ctl)it.ctl.abort();URL.revokeObjectURL(it.url)});IMP.items=[];IMP.tie.clear();renderShots();renderReview()}
 const LIB={all:false};
 function renderLib(){const el=$('libP');const a=[...S.shots.values()].filter(s=>shotURL(s.id)).sort((x,y)=>String(y.date+y.created).localeCompare(String(x.date+x.created)));
  if(!a.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;const sh=LIB.all?a:a.slice(0,12);
@@ -2192,7 +2231,8 @@ $('shots').addEventListener('click',e=>{const b=e.target.closest('[data-shx],[da
  if(b.dataset.shx){if(it.ctl)it.ctl.abort()}else if(b.dataset.shr){renderEngines();if(!IMP.engine){toast(INCLAUDE?'Claude сейчас недоступен, скрин не разобрать. Попробуйте чуть позже.':'Скрин нечем разобрать. Добавьте ключ Anthropic API в настройках.',true);return}it.status='wait';it.err='';renderShot(it);pump()}
  else{if(it.ctl)it.ctl.abort();URL.revokeObjectURL(it.url);IMP.items=IMP.items.filter(x=>x!==it);renderShots();renderReview()}});
 $('review').addEventListener('input',onReviewInput);$('review').addEventListener('change',onReviewInput);
-$('review').addEventListener('click',e=>{if(e.target.closest('#rvSave'))saveReview().catch(()=>{toast('Сделки не сохранились. Нажмите «Сохранить» ещё раз.',true);renderReview()});else if(e.target.closest('#rvDrop'))dropReview()});
+$('review').addEventListener('click',e=>{if(e.target.closest('#rvSave'))saveReview().catch(()=>{toast('Сделки не сохранились. Нажмите «Сохранить» ещё раз.',true);renderReview()});else if(e.target.closest('#rvDrop'))dropReview();
+ else{const x=e.target.closest('[data-tie]');if(x){const k=x.dataset.tie;if(x.dataset.v)IMP.tie.set(k,x.dataset.v);else IMP.tie.delete(k);updSave();const y=qa('[data-tie]',$('rvG')).find(z=>z.dataset.tie===k);if(y)y.focus()}}});
 $('libP').addEventListener('click',e=>{if(e.target.closest('#libAll')){LIB.all=!LIB.all;renderLib();return}const b=e.target.closest('[data-shdel]');if(!b)return;
  if(!b.classList.contains('arm')){b.classList.add('arm','danger');b.setAttribute('aria-label','Нажмите ещё раз, чтобы удалить');b.title='Нажмите ещё раз, чтобы удалить';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm','danger');b.setAttribute('aria-label','Удалить скрин');b.removeAttribute('title')}},3000);return}
  delShot(b.dataset.shdel)});
