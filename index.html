@@ -198,7 +198,9 @@ button.acct:hover{border-color:rgba(255,255,255,.2)}
 .vsel option{background:#161722;color:var(--tx)}
 .tt td.vd{cursor:default}
 /* positions: how many trades were closed together, and the list of them */
-.xn{font:600 11.5px/1 var(--fu);font-style:normal;color:var(--tx2);background:var(--s3);border-radius:999px;padding:3px 7px;margin-left:7px;letter-spacing:0;vertical-align:1px}
+.xn{font:600 11.5px/1 var(--fu);font-style:normal;color:var(--tx2);background:var(--s3);border-radius:999px;padding:3px 7px;margin-left:7px;letter-spacing:0;vertical-align:1px;font-variant-numeric:tabular-nums}
+.xn .u{font-weight:500;color:var(--tx3)}
+.sym .nm .szl{color:var(--tx2);font-variant-numeric:tabular-nums}
 .parts{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:12px 0}
 .part{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(76px,auto);gap:14px;align-items:center;width:100%;min-height:44px;padding:8px 14px;font-size:13.5px;color:var(--tx2);cursor:pointer;font-variant-numeric:tabular-nums}
 .part+.part{border-top:1px solid var(--line)}
@@ -355,7 +357,7 @@ svg.spk{width:76px;max-width:100%;height:30px;overflow:visible;display:block}
 .tt .nt{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:var(--tx2)}
 /* trades table: date, instrument, side, mark and P&L always; the rest appears as the screen widens */
 .tt .c-vo,.tt .c-ee,.tt .c-ho,.tt .c-nt,.tt .c-tg{display:none}
-@media (min-width:1000px){.tt .c-vo{display:table-cell}}
+@media (min-width:1040px){.tt .c-vo{display:table-cell}}
 @media (min-width:1420px){.tt .c-ee{display:table-cell}}
 @media (min-width:1700px){.tt .c-ho,.tt .c-nt{display:table-cell}}
 @media (min-width:1900px){.tt .c-tg{display:table-cell}}
@@ -665,6 +667,8 @@ details.det .fg{margin-top:14px}
 @media (max-width:1440px){.spec{grid-template-columns:repeat(4,minmax(0,1fr))}.spec div:nth-child(6n+1){border-left:1px solid var(--line)}.spec div:nth-child(4n+1){border-left:0}}
 @media (max-width:1380px){.kp{grid-template-columns:repeat(3,minmax(0,1fr))}.kt:nth-child(4){border-left:0}.kt:nth-child(n+4){border-top:1px solid var(--line)}.insights{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1180px){:root{--side:76px}.brand b,.nav a span,.nav a kbd,.sbtn span,.sbtn kbd,.sync span,.tw{display:none}.nav a,.sbtn{justify-content:center;padding:0}.brand{justify-content:center;padding:4px 0 22px}.sync{justify-content:center;padding:8px 0 2px}.hero,.r3,.r4,.calwrap,.imp,.coach .bd{grid-template-columns:minmax(0,1fr)}.dayp{position:static;max-height:none}.ag>*{grid-column:span 12}.palbtn{min-width:0;width:40px;padding:0;justify-content:center}.palbtn span,.palbtn kbd{display:none}.yr{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:860px){.xn .u{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@media (max-width:380px){.xn{font-size:10.5px;padding:2px 4px;margin-left:3px}.tr .sym{gap:7px}.tr .av{width:32px;height:32px}.tr{gap:6px!important;padding-left:10px!important;padding-right:10px!important}}
 @media (max-width:860px){
  .vgrid{grid-template-columns:1fr 1fr}.vtile b{font-size:18px}
  .sym .nm .vt .vtx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sym .nm .vt{margin-left:6px}
@@ -1165,6 +1169,8 @@ function mkPos(a){if(a.length===1)return a[0];
 function allTrades(){if(memoAll.v===VER)return memoAll.a;const a=positions([...S.trades.values()].filter(t=>tc(t)));const m=new Map();for(const t of a){m.set(t.id,t);if(t.parts)for(const x of t.parts)m.set(x.id,t)}memoAll={v:VER,a,m};return a}
 /* a journal entry by its own id or by the id of any trade inside it */
 const tradeById=id=>{allTrades();return memoAll.m.get(id)||S.trades.get(id)||null};
+/* the table keeps its columns narrow: the size goes under the symbol in place of the market name, which the dot already shows */
+const sizeLine=t=>+t.qty>0?`<span class="sr">${MK[t.market]||''}, </span><span class="szl" title="${esc(t.parts?`${t.parts.length} ${plural(t.parts.length,'сделка','сделки','сделок')}, закрытые вместе`:'Размер сделки')}">${lotN(+t.qty)} ${esc(lotU(t))}</span>`:MK[t.market]||'';
 const rawOf=t=>t.parts?t.parts.map(x=>S.trades.get(x.id)).filter(Boolean):[S.trades.get(t.id)].filter(Boolean);
 /* Marks, notes and tags of a position live on its first trade. Returns only the trades that have to change. */
 function posEdits(T){if(!T.parts)return[T];const raw=rawOf(T),out=[];
@@ -1173,7 +1179,13 @@ function posEdits(T){if(!T.parts)return[T];const raw=rawOf(T),out=[];
 function saveRaw(arr){if(!arr.length)return;if(S.demo&&arr.every(x=>String(x.id).startsWith('demo'))){arr.forEach(x=>S.trades.set(x.id,x));bump();renderAll();demoNote();return}return putMany('trades',arr)}
 const savePos=T=>saveRaw(posEdits(T));
 async function delRaw(arr){arr.forEach(t=>S.trades.delete(t.id));bump();if(S.demo){renderAll();return}saveLocal();renderAll();if(S.mode==='cloud'){const done=hold('trades',arr.map(t=>[t.id,null]));for(const t of arr){try{await S.root.collection('trades').doc(t.id).delete()}catch(e){cloudErr(e);break}}done()}}
-const joinedN=t=>t.parts?`<i class="xn" title="${esc(`Одна позиция: ${nTr(t.parts.length)}, закрытых вместе`)}"><span class="sr">, позиция из ${t.parts.length} ${plural(t.parts.length,'сделки','сделок','сделок')}</span><span aria-hidden="true">×${t.parts.length}</span></i>`:'';
+/* Badge after the symbol: the size of the whole trade, lots for gold and coins for crypto. Phones show the number alone.
+   A position whose size is unknown falls back to the number of its trades. */
+const NF4=new Intl.NumberFormat('ru-RU',{maximumSignificantDigits:4}),lotN=q=>(q<1000?NF4:NF0).format(q);
+const lotU=t=>t.market==='gold'?(Number.isInteger(+t.qty)?plural(+t.qty,'лот','лота','лотов'):'лота'):base(t.symbol);
+const sizeTag=t=>{const n=t.parts?t.parts.length:0,q=+t.qty,of=n?`${n} ${plural(n,'сделка','сделки','сделок')}, закрытые вместе`:'';
+ if(!(q>0))return n?`<i class="xn" title="${esc(of)}"><span class="sr">, </span>×${n}<span class="sr"> сделок в одной</span></i>`:'';
+ const sz=lotN(q),u=esc(lotU(t));return `<i class="xn" title="${esc(`Размер: ${sz} `)+u+(of?'. '+esc(of):'')}"><span class="sr">, размер </span>${sz}<span class="u"> ${u}</span></i>`};
 const byMarket=(ts,m=F.market)=>m==='all'?ts:ts.filter(t=>t.market===m);
 function inRange(ts,[a,b]){return ts.filter(t=>{const d=tc(t);return(!a||d>=a)&&(!b||d<b)})}
 const filtered=()=>inRange(byMarket(allTrades()),periodRange());
@@ -1348,7 +1360,7 @@ document.addEventListener('keydown',e=>{
 function avatar(t){const b=base(t.symbol);return `<span class="av ${t.market==='gold'?'au':'cr'}${b.length>=5?' l5':b.length>=4?' l4':''}" aria-hidden="true">${esc(b)}</span>`}
 const sidePill=s=>`<span class="pill ${s==='short'?'short':'long'}">${s==='short'?'Шорт':'Лонг'}</span>`;
 function trRow(t,o={}){const p=+t.pnl||0;const d=tc(t);const h=holdMin(t);
- return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}${joinedN(t)}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}${vTag(t)}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${money(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
+ return `<button class="tr" type="button" data-trade="${esc(t.id)}"><span class="sym">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}${sizeTag(t)}</b><span>${o.time?ftime(d):fdate(d)+', '+ftime(d)}${t.notes?' '+I('note',12).replace('class="ic"','class="ic" style="display:inline;vertical-align:-1px;margin-left:4px"'):''}${vTag(t)}</span></span></span><span class="mid">${sidePill(t.side)}${+t.volume?`<span class="vol">${money(+t.volume)}</span>`:''}</span><span class="pl ${cls(p)}">${smoney(p)}<small>${h!=null?fdur(h):MK[t.market]||''}</small></span></button>`}
 function ring(r,size=44,sw=4,color,ghost){const R=(size-sw)/2,C=2*Math.PI*R;const cl=x=>Math.max(0,Math.min(1,isFinite(x)?x:0)),v=cl(r),gv=ghost==null?0:cl(ghost);const c=size/2;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="bg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}"/>${gv>0?`<circle class="gh" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-gv)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"/>`:''}<circle class="fg" cx="${c}" cy="${c}" r="${R}" stroke-width="${sw}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-v)).toFixed(2)}" transform="rotate(-90 ${c} ${c})"${color?` style="stroke:${color}"`:''}/></svg>`}
 function meter(label,val,r,kind){return `<div class="meter"><div class="mt"><span>${esc(label)}</span><b>${val}</b></div><div class="bar"><i class="${kind}" style="width:${Math.max(r>0?3:0,Math.min(100,r*100)).toFixed(1)}%"></i></div></div>`}
 function md(s){const out=[];let list=null;const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1$2').replace(/`([^`]+)`/g,'$1');
@@ -1610,7 +1622,7 @@ function tradeList(){let ts=filtered();const q=TV.q.trim().toLowerCase();
  const key={date:t=>+tc(t),symbol:t=>String(t.symbol||''),volume:t=>+t.volume||0,hold:t=>{const h=holdMin(t);return h==null?-1:h},pnl:t=>+t.pnl||0}[TV.sort]||(t=>+tc(t));
  return [...ts].sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:0)*TV.dir})}
 function rowHTML(t){const p=+t.pnl||0;const d=tc(t);const R=+t.risk>0?p/+t.risk:null;const sel=TV.sel.has(t.id);const has=v=>v!=null&&v!=='';
- return `<tr data-trade="${esc(t.id)}"${sel?' class="sel"':''}><td><input type="checkbox" class="ck" data-ck="${esc(t.id)}" aria-label="Выбрать ${esc(t.symbol||'сделку')}, ${esc(fdt(t.closedAt))}"${sel?' checked':''}></td><td class="dt"><b>${fdate(d)}</b><span>${ftime(d)}</span></td><td><button class="rowbtn sym" type="button" data-trade="${esc(t.id)}">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}${joinedN(t)}</b><span>${MK[t.market]||''}</span></span></button></td><td>${sidePill(t.side)}</td><td class="num c-vo">${+t.volume?money(+t.volume,false):'—'}</td><td class="c-ee">${has(t.entry)?esc(fpx(+t.entry))+' → '+(has(t.exit)?esc(fpx(+t.exit)):'—'):'—'}</td><td class="c-ho">${fdur(holdMin(t))}</td><td class="c-tg"><div class="tgw">${t.setup?`<span class="tag su">${esc(t.setup)}</span>`:''}${(t.tags||[]).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></td><td class="c-nt nt">${esc(t.notes||'')}</td><td class="vd">${verdSel(t)}</td><td class="num"><span class="pl ${cls(p)}">${smoney(p)}${R!=null?`<small>${R>0?'+':''}${fx(R,1)}R</small>`:''}</span></td></tr>`}
+ return `<tr data-trade="${esc(t.id)}"${sel?' class="sel"':''}><td><input type="checkbox" class="ck" data-ck="${esc(t.id)}" aria-label="Выбрать ${esc(t.symbol||'сделку')}, ${esc(fdt(t.closedAt))}"${sel?' checked':''}></td><td class="dt"><b>${fdate(d)}</b><span>${ftime(d)}</span></td><td><button class="rowbtn sym" type="button" data-trade="${esc(t.id)}">${avatar(t)}<span class="nm"><b>${esc(t.symbol||'—')}</b><span>${sizeLine(t)}</span></span></button></td><td>${sidePill(t.side)}</td><td class="num c-vo">${+t.volume?money(+t.volume,false):'—'}</td><td class="c-ee">${has(t.entry)?esc(fpx(+t.entry))+' → '+(has(t.exit)?esc(fpx(+t.exit)):'—'):'—'}</td><td class="c-ho">${fdur(holdMin(t))}</td><td class="c-tg"><div class="tgw">${t.setup?`<span class="tag su">${esc(t.setup)}</span>`:''}${(t.tags||[]).slice(0,3).map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div></td><td class="c-nt nt">${esc(t.notes||'')}</td><td class="vd">${verdSel(t)}</td><td class="num"><span class="pl ${cls(p)}">${smoney(p)}${R!=null?`<small>${R>0?'+':''}${fx(R,1)}R</small>`:''}</span></td></tr>`}
 function renderTrades(){
  const bs=byMarket(allTrades());const syms=[...new Set(bs.map(t=>t.symbol).filter(Boolean))].sort();const tags=[...new Set(bs.flatMap(t=>t.tags||[]))].sort();
  if(TV.sym&&!syms.includes(TV.sym))TV.sym='';if(TV.tag&&!tags.includes(TV.tag))TV.tag='';

@@ -61,7 +61,8 @@ Market colors carry identity only. Text never takes a series color; values sit i
 | Verdict («Почему такой результат») | chips in the trade card (2×2 on desktop), inline select in the trades table, icon-only tag on phones | one per trade; pressing the chosen chip again clears it; empty select reads «Отметить» with a dashed border |
 | Pace rings («В таком темпе») | week and month, under the goal rings on Обзор and under the progress bars on Цели | bright arc: already earned; pale arc: what the pace adds; red arc: what a losing pace takes away; a hint instead of rings until one day has finished |
 | Currency switch | `$ / ₴` segmented control beside the balance label, «курс N» link when hryvnias are on | the rate is the user's own and syncs through settings; the choice of currency is per device; amounts are stored and typed in dollars |
-| Position | `×N` badge after the symbol, list of parts in the card | storage keeps every trade; the journal shows and counts trades of one instrument and side closed within 10 seconds (or in the same minute when seconds are unknown) as one; split, move one out, merge by hand, all with undo |
+| Trade size | badge after the symbol in trade rows (number alone on phones), under the symbol in the table | lots for gold, coins for crypto; a position shows the sum of its parts: 3 × 0,02 reads 0,06 |
+| Position | list of parts in the card | storage keeps every trade; the journal shows and counts trades of one instrument and side closed within 10 seconds (or in the same minute when seconds are unknown) as one; split, move one out, merge by hand, all with undo |
 | Trade card walk | ‹ N из M › in the card footer | walks the list the card was opened from; the list is kept as it was, so marking never reshuffles it |
 
 Balance odometer rules: at rest every digit is plain text, so all digits share one baseline and take their real width whatever font has loaded. The cents sit on the main baseline (`align-items: baseline`), never on a hand-tuned margin. A rolling strip moves by `top`, not `transform`, so its last frame is pixel-identical to the resting digit at any screen scale.
@@ -72,7 +73,7 @@ Duplicates on import: rows match only if everything both sides know agrees (tick
 
 Pace: the average result of a finished day over the last 4 weeks, counted from the first trade in the journal, with days without trades as zero. Today is left out of the average until it ends. Weekends count only if there are trades on weekends. Forecast = earned so far + pace × days left, where days left include the rest of today and are rounded to a tenth, so the sum can be checked from the numbers on screen.
 
-Trades table: date, instrument, side, «Почему такой результат» and P&L always show; volume from 1000px, entry and exit from 1420px, hold time and note from 1700px, setup and tags from 1900px, so P&L is never pushed off screen.
+Trades table: date, instrument, side, «Почему такой результат» and P&L always show; volume from 1040px, entry and exit from 1420px, hold time and note from 1700px, setup and tags from 1900px, so P&L is never pushed off screen.
 
 ## Layout
 - ≥1180px: sidebar 248px + content up to 1720px.
