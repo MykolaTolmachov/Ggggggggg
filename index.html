@@ -161,6 +161,7 @@ label.f>span{display:flex;align-items:center;gap:7px}
 .bal .lbl{color:var(--tx2);font-size:14.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .seg.cur button{min-width:34px;padding:0 9px;font-weight:600;font-size:13.5px;justify-content:center}
 .curr{font-size:12.5px;color:var(--tx3)}
+.stseg{align-self:flex-start;margin:2px 0 14px;max-width:100%}.stseg button{font-variant-numeric:tabular-nums;white-space:nowrap}
 .val{font:500 clamp(36px,3.7vw,60px)/1.08 var(--fd);letter-spacing:-.04em;margin:14px 0 18px;white-space:nowrap;display:flex;align-items:baseline}
 .od{display:inline-flex;justify-content:center;height:1.08em}
 .roll .od{clip-path:inset(0 -.06em);transition:width 1.1s var(--e)}
@@ -773,6 +774,7 @@ details.det .fg{margin-top:14px}
     <div class="bal">
      <div class="lbl"><span id="balLbl">Общий баланс</span><div class="seg sm cur" id="curSeg" role="group" aria-label="Валюта сумм"><button type="button" data-v="USD">$<span class="sr"> доллары</span></button><button type="button" data-v="UAH">₴<span class="sr"> гривны</span></button></div><button class="lnk curr" id="curRate" type="button" hidden></button></div>
      <div class="val" id="balVal"></div>
+     <div class="seg sm stseg" id="stSeg" role="group" aria-label="Начальный баланс в общей сумме" hidden><button type="button" data-v="on"></button><button type="button" data-v="off"></button></div>
      <div class="chg"><span class="chip" id="balChip"></span><span class="mute" id="balTxt"></span></div>
      <div class="qs" id="qs"></div>
      <div class="splitw"><div class="split" id="split" aria-hidden="true"></div><div class="accts" id="accts"></div><p class="boff" id="balOff" hidden></p></div>
@@ -1231,13 +1233,16 @@ function balanceAt(m,until){let b=m==='crypto'?+S.settings.startCrypto||0:+S.set
  for(const t of S.trades.values())if(t.market===m&&tc(t)&&(!until||tc(t)<until))b+=+t.pnl||0;return b}
 /* the general starting balance (startAll) moves only the total: it stays out of P&L, return % and screenshot checks */
 const startAll=()=>+S.settings.startAll||0;
-const balNow=(m=F.market)=>m==='all'?balanceAt('crypto')+balanceAt('gold')+startAll():balanceAt(m);
+/* the overview can show the total and its curve without that starting balance; the choice is per device */
+const ST={on:(()=>{try{return localStorage.getItem('kandle.start')!=='off'}catch(e){return true}})()};
+const startNow=()=>ST.on?startAll():0;
+const balNow=(m=F.market)=>m==='all'?balanceAt('crypto')+balanceAt('gold')+startNow():balanceAt(m);
 const balAt=(d,m=F.market)=>m==='all'?balanceAt('crypto',d)+balanceAt('gold',d):balanceAt(m,d);
 function lastSnap(m){let s=null;for(const x of S.snaps.values())if(x.market===m&&(!s||String(x.date)>String(s.date)))s=x;return s}
 let memoEv={v:-1,e:[]};
 function events(){if(memoEv.v===VER)return memoEv.e;const e=[];for(const t of S.trades.values()){const d=tc(t);if(d&&(t.market==='crypto'||t.market==='gold'))e.push([+d,t.market,+t.pnl||0,0])}for(const f of S.flows.values()){const d=parseL(f.date);if(d&&(f.market==='crypto'||f.market==='gold'))e.push([+d,f.market,+f.amount||0,1,f])}e.sort((a,b)=>a[0]-b[0]);memoEv={v:VER,e};return e}
 function series([a,b],N){const E=events(),now=Date.now();const B=Math.min(b?+b:now,now);let A=a?+a:(E.length?E[0][0]-432e5:+addD(today(),-30));if(B-A<36e5)A=B-36e5;
- const bal={crypto:+S.settings.startCrypto||0,gold:+S.settings.startGold||0},cum={crypto:0,gold:0},off=startAll();let i=0;while(i<E.length&&E[i][0]<=A){bal[E[i][1]]+=E[i][2];i++}
+ const bal={crypto:+S.settings.startCrypto||0,gold:+S.settings.startGold||0},cum={crypto:0,gold:0},off=startNow();let i=0;while(i<E.length&&E[i][0]<=A){bal[E[i][1]]+=E[i][2];i++}
  const o={n:N,A,B,t:[],bal:{crypto:[],gold:[],all:[]},pnl:{crypto:[],gold:[],all:[]},flows:[]};
  for(let k=0;k<N;k++){const t=A+(B-A)*k/(N-1);while(i<E.length&&E[i][0]<=t){const e=E[i];bal[e[1]]+=e[2];if(e[3])o.flows.push({t:e[0],k,f:e[4]});else cum[e[1]]+=e[2];i++}
   o.t.push(t);o.bal.crypto.push(bal.crypto);o.bal.gold.push(bal.gold);o.bal.all.push(bal.crypto+bal.gold+off);o.pnl.crypto.push(cum.crypto);o.pnl.gold.push(cum.gold);o.pnl.all.push(cum.crypto+cum.gold)}
@@ -1338,6 +1343,7 @@ function palActions(){return[
  {g:'Действия',t:'Итоги этой недели',i:'cal',run:()=>openWeek(ymd(monday(today())))},
  {g:'Действия',t:'Разбор от Claude',i:'spark',run:()=>{go('overview');setTimeout(()=>$('coachP').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}),80)}},
  {g:'Действия',t:PRIV?'Показать суммы':'Скрыть суммы',i:PRIV?'eye':'eyeoff',k:'H',run:()=>setPriv(!PRIV)},
+ ...(startAll()?[{g:'Действия',t:startAll()<0?(ST.on?'Показать баланс без начального минуса':'Показать баланс с начальным минусом'):(ST.on?'Показать баланс без начального':'Показать баланс с начальным'),i:'wallet',run:()=>{setStart(!ST.on);if(VIEW!=='overview')go('overview')}}]:[]),
  {g:'Действия',t:isUAH()?'Показать суммы в долларах':'Показать суммы в гривнах',i:'wallet',run:()=>{if(isUAH())setCur('USD');else if(uahRate())setCur('UAH');else openRate(true)}},
  {g:'Действия',t:'Курс гривны',i:'wallet',run:()=>openRate(false)},
  {g:'Действия',t:'Скачать сделки в CSV',i:'dl',run:exportCSV},
@@ -1411,7 +1417,7 @@ const ODS=[0,1,2,3,4,5,6,7,8,9].map(d=>`<span>${d}</span>`).join('');
 const odoHTML=s=>[...s].map(c=>/\d/.test(c)?`<span class="od" data-d="${c}"><span class="odc"><span>${c}</span></span></span>`:`<span class="os">${esc(c)}</span>`).join('');
 /* The balance rests as plain digits, so they share one baseline and take their real widths whatever font has loaded.
    A digit turns into a 0–9 strip only while it rolls to its new value, then settles back. */
-function setBalance(v){const el=$('balVal');const s=money(v);
+function setBalance(v,signed){const el=$('balVal');const s=signed?smoney(v):money(v);
  if(PRIV){odoStop();el.innerHTML=`<span class="odw">${esc(s)}</span>`;ODO.last='';return}
  if(s===ODO.last&&el.querySelector('.od'))return;
  odoStop();
@@ -1448,9 +1454,12 @@ segOn('curSeg',v=>{if(v==='UAH'){if(isUAH())return;if(uahRate())setCur('UAH');el
 $('curRate').onclick=()=>openRate(false);
 function renderOverview(){
  const [A,B]=periodRange();const ts=filtered();const st=stats(ts);
- $('balLbl').textContent=F.market==='all'?'Общий баланс':'Баланс, '+MK[F.market].toLowerCase();renderCur();
- setBalance(balNow());
  const startOf=m=>m==='all'?(+S.settings.startCrypto||0)+(+S.settings.startGold||0):m==='crypto'?+S.settings.startCrypto||0:+S.settings.startGold||0;
+ /* without the starting balance the total is plain P&L, unless there are other deposits in it */
+ const off=startAll(),sw=!!off&&F.market==='all',bare=sw&&!ST.on,pure=bare&&!startOf('all')&&!S.flows.size,neg=off<0;
+ $('balLbl').textContent=F.market!=='all'?'Баланс, '+MK[F.market].toLowerCase():pure?'Чистый P&L за всё время':bare?'Баланс без начального':'Общий баланс';renderCur();
+ setBalance(balNow(),pure);
+ {const g=$('stSeg');g.hidden=!sw;if(sw){g.children[0].textContent=`${neg?'С минусом':'С начальным'} ${money(off)}`;g.children[1].textContent=neg?'Без минуса':'Без начального';segSync('stSeg',ST.on?'on':'off')}}
  let dep=0;for(const f of S.flows.values()){if(F.market!=='all'&&f.market!==F.market)continue;const d=parseL(f.date);if(+f.amount>0&&d&&(!A||d>=A)&&d<B)dep+=+f.amount}
  const base0=(A?balAt(A):startOf(F.market))+dep;const chip=$('balChip');chip.className='chip '+cls(st.net);
  chip.innerHTML=st.n?`${ar(st.net)}${smoney(st.net,false)}${base0>0?` <span style="font-weight:500;opacity:.8">${spct(st.net/base0)}</span>`:''}`:'Нет сделок';
@@ -1459,11 +1468,13 @@ function renderOverview(){
  if(sp.children.length!==2)sp.innerHTML='<i style="background:var(--cr);flex-grow:0"></i><i style="background:var(--au);flex-grow:0"></i>';
  requestAnimationFrame(()=>{sp.children[0].style.flexGrow=cb||(!cb&&!gb?1:0);sp.children[1].style.flexGrow=gb||(!cb&&!gb?1:0);sp.title=`Крипта ${pct(cb/((cb+gb)||1),0)}, золото ${pct(gb/((cb+gb)||1),0)}`});
  $('accts').innerHTML=['crypto','gold'].map(acctHTML).join('');fitSoon($('accts'));
- const off=startAll(),bo=$('balOff');bo.hidden=!off;if(off)bo.innerHTML=`Начальный баланс ${money(off,false)} входит только в общий баланс, в статистику он не попадает. <a class="lnk" href="#settings">Изменить</a>`;
+ const bo=$('balOff');bo.hidden=!off;if(off)bo.innerHTML=`${bare?`Сейчас показано без начального баланса ${money(off,false)}.`:`Начальный баланс ${money(off,false)} входит только в общий баланс, в статистику он не попадает.`} <a class="lnk" href="#settings">Изменить</a>`;
  {const t0=today(),mt=byMarket(allTrades()),from=a=>sumP(mt.filter(t=>tc(t)>=a)),q=[['Сегодня',from(t0)],['Эта неделя',from(monday(t0))],[cap(MON[t0.getMonth()]),from(new Date(t0.getFullYear(),t0.getMonth(),1))]];
   $('qs').innerHTML=q.map(x=>`<div>${x[0]}<b class="${cls(x[1])}">${x[1]?smoney(x[1],false):zero()}</b></div>`).join('')}
  renderKpis(ts,st,A,B);renderToday();drawEq();drawWeeks();renderRecent();renderSyms(ts);renderCoach();
 }
+function setStart(on){ST.on=on;try{localStorage.setItem('kandle.start',on?'on':'off')}catch(e){}renderOverview()}
+segOn('stSeg',v=>{const on=v==='on';if(on!==ST.on)setStart(on)});
 function acctHTML(m){const b=balanceAt(m);const ts=inRange(allTrades().filter(t=>t.market===m),periodRange());const p=ts.reduce((s,t)=>s+(+t.pnl||0),0);const sn=lastSnap(m);let rec='';
  if(sn){const d=parseL(sn.date);const calc=balanceAt(m,d?new Date(+d+60000):null);const diff=(+sn.balance||0)-calc;if(Math.abs(diff)>=1)rec=`<div class="rec"><span>На скрине ${fdate(d)}: ${money(+sn.balance,false)}, разница ${smoney(diff,false)}</span><button class="lnk" type="button" data-rec="${m}">Выровнять</button></div>`}
  return `<div class="acct${F.market!=='all'&&F.market!==m?' dim':''}"><span class="t"><span class="dot ${m==='gold'?'au':'cr'}"></span>${MK[m]}</span><b>${money(b,false)}</b><span class="s">${ts.length?`<span class="${cls(p)}">${smoney(p,false)}</span> ${periodName()}`:'Нет сделок '+periodName()}</span>${rec}</div>`}
@@ -1500,7 +1511,7 @@ function drawEq(){const svg=$('eq');if(!svg.querySelector('.eg'))eqBuild();const
  svg.querySelector('.ee').innerHTML=ee;
  let ef='';if(EQ.mode==='bal'&&has)s.flows.forEach(f=>{if(F.market!=='all'&&f.f.market!==F.market)return;const v=src[main][f.k];ef+=`<circle cx="${X(f.k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="4.5" fill="#101119" stroke="${+f.f.amount>=0?'#F3F1EA':'#FF6B6B'}" stroke-width="1.6"/>`});svg.querySelector('.ef').innerHTML=ef;
  $('eqLg').innerHTML=vis.length>1?vis.map(k=>`<span><i style="background:${SC[k]}"></i>${SN[k]}</span>`).join(''):'';
- $('eqSub').textContent=EQ.mode==='pnl'?'Накопленный P&L '+periodName()+', без пополнений и выводов':'Баланс '+periodName()+(s.flows.length?', кружки — пополнения и выводы':'');
+ $('eqSub').textContent=EQ.mode==='pnl'?'Накопленный P&L '+periodName()+', без пополнений и выводов':'Баланс '+periodName()+(startAll()&&!ST.on&&F.market==='all'?', без начального':'')+(s.flows.length?', кружки — пополнения и выводы':'');
  svg.setAttribute('aria-label',(EQ.mode==='pnl'?'Накопленный P&L':'Баланс')+' '+periodName()+': от '+money(src[main][0],false)+' до '+money(src[main][N-1],false));
  if(!EQ.drawn&&has&&VIEW==='overview'&&!RM){EQ.drawn=true;vis.forEach(k=>{const p=svg.querySelector(`.ln[data-s="${k}"]`);p.style.strokeDasharray='1';p.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:1300,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>{p.style.strokeDasharray=''}});ar_.animate([{opacity:0},{opacity:1}],{duration:1100,delay:250,easing:'ease-out',fill:'backwards'})}
  else if(has)EQ.drawn=true;
