@@ -53,12 +53,15 @@ Market colors carry identity only. Text never takes a series color; values sit i
 | Panel | default, hero (no frame) | — |
 | KPI tile | value + caption + micro-visual (sparkline, ring, bar) | count-up on change |
 | Table row | trade | hover, selected (checkbox), flash after import |
-| Pill | side (long/short), tag, market | toggle chips: pressed |
+| Pill | side (long/short), market | toggle chips: pressed |
 | Drawer | trade, day, week | open/close (slide 380ms), Esc closes, focus moves in |
 | Toast | info, success, with action (Undo) | enter/leave |
 | Command palette | — | open (⌘K / Ctrl+K), arrow navigation, Enter runs |
 | Balance odometer | crypto, gold, all | rest: plain digits; roll: a changed digit becomes a 0–9 strip for 1.1s |
-| Verdict («Почему такой результат») | chips in the trade card (2×2 on desktop), inline select in the trades table, icon-only tag on phones | one per trade; pressing the chosen chip again clears it; empty select reads «Отметить» with a dashed border |
+| Missing note mark («!») | 17px `--warn` disc with a soft static glow on the instrument badge; the same disc in the trade card, the filter «Без заметки N», the Today panel and the reports page | disappears as soon as a note is typed; always paired with words («нет заметки», «Добавить заметку»), so the colour is never the only signal |
+| Rules checklist | full‑width rows with a square check; the same list in the trade card, the day journal and the Today panel | a trade card writes to the day the trade was closed; pressed = kept (`--up` check) |
+| Report strip | icon, «N торговых дней из 10», ten segments (gold to violet), one button | counting, due (`--warn` text, a dot in the menu, primary button), working (step text and «Остановить») |
+| Report | header with three amounts side by side (actual, avoidable, by the rules), mistakes as expandable rows with bars, facts and scenarios in the right column, advice, rules with «Добавить», questions | Claude supplies only words and the numbers of the trades; every amount is computed from the trades. A scenario that touches fewer than five trades is not shown. Hidden amounts are masked inside Claude's text too |
 | Pace rings («В таком темпе») | week and month, under the goal rings on Обзор and under the progress bars on Цели | bright arc: already earned; pale arc: what the pace adds; red arc: what a losing pace takes away; a hint instead of rings until one day has finished |
 | Starting balance switch | segmented control under the total: «С минусом −$565,78 / Без минуса» (for a positive start «С начальным / Без начального») | shown only when a general starting balance is set and both markets are selected; changes the total and the balance curve, never the statistics or the stored value; without it the total is titled «Чистый P&L за всё время» if nothing else was deposited; the choice is per device |
 | Currency switch | `$ / ₴` segmented control beside the balance label, «курс N» link when hryvnias are on | the rate is the user's own and syncs through settings; the choice of currency is per device; amounts are stored and typed in dollars |
@@ -74,7 +77,7 @@ Duplicates on import: rows match only if everything both sides know agrees (tick
 
 Pace: the average result of a finished day over the last 4 weeks, counted from the first trade in the journal, with days without trades as zero. Today is left out of the average until it ends. Weekends count only if there are trades on weekends. Forecast = earned so far + pace × days left, where days left include the rest of today and are rounded to a tenth, so the sum can be checked from the numbers on screen.
 
-Trades table: date, instrument, side, «Почему такой результат» and P&L always show; volume from 1040px, entry and exit from 1420px, hold time and note from 1700px, setup and tags from 1900px, so P&L is never pushed off screen.
+Trades table: date, instrument, side, note and P&L always show; volume from 1040px, entry and exit from 1420px, hold time from 1560px. The note takes the free width and is cut with an ellipsis, so P&L is never pushed off screen.
 
 ## Layout
 - ≥1180px: sidebar 248px + content up to 1720px.
