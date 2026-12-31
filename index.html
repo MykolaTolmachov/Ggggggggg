@@ -756,7 +756,7 @@ details.det .fg{margin-top:14px}
  .pbig{font-size:34px}
  .tr{padding:11px 14px;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}.tr .vol{display:none}
  .rvs{grid-template-columns:minmax(0,1fr);margin:4px 14px 0}.rvs>div{padding:14px 16px}.rvs>div+div{border-left:0;border-top:1px solid var(--line)}.rvs b{font-size:24px}.rmain{padding:14px 16px 16px}
- .rst .rt{flex-basis:180px}.rst,.rsc{padding:14px 16px}.rst .row-b,.rst .row-b .btn{flex:1 1 auto}.r10{flex:1 1 100%;order:3}.r10 i{flex:1}.rst .row-b{order:4}.rsc .btn{margin-left:0;flex:1 1 100%}.lw{display:none}.rsc .seg{width:100%}.rsc .seg button{flex:1;padding:0 6px;white-space:nowrap}
+ .rst .rt{flex-basis:180px}.rst,.rsc{padding:14px 16px}.rst .row-b,.rst .row-b .btn{flex:1 1 auto}.r10{flex:1 1 100%;order:3}.r10 i{flex:1}.rst .row-b{order:4}.rsc .btn{margin-left:0;flex:1 1 100%}.lw{display:none}.rsc .seg{width:100%}.rsc .seg button{flex:1;justify-content:center;padding:0 6px;white-space:nowrap}
  .mrow .xn,.rask .xn{display:none}.reps>.alert{margin:0 16px 14px}.alert.nn{flex-wrap:wrap}.alert.nn .btn{flex:1 1 100%}.rask{grid-template-columns:minmax(0,1fr)}
  .tsum b{font-size:15px}.tsum div{padding:12px 14px}
  .goalr,.pacer{grid-template-columns:minmax(0,1fr)}
@@ -1110,8 +1110,11 @@ KINDS.forEach(k=>{S[k]=new Map();S.cloud[k]=new Map()});
 let VER=0;const bump=()=>{VER++};
 const LKEY='kandle.v1';
 function loadLocal(){KINDS.forEach(k=>S[k]=new Map());S.settings=DEF();try{const j=JSON.parse(localStorage.getItem(LKEY)||'null');if(!j){bump();return false}KINDS.forEach(k=>{S[k]=new Map((Array.isArray(j[k])?j[k]:[]).filter(o=>o&&o.id).map(o=>[o.id,o]))});S.settings=norm(j.settings);bump();return KINDS.some(k=>S[k].size)||!!(j.settings&&(j.settings.startCrypto||j.settings.startGold||j.settings.startAll))}catch(e){bump();return false}}
-let saveT;
-function saveLocal(){if(S.mode!=='local'||S.demo)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LKEY,JSON.stringify(dump()))}catch(e){toast('Браузер не дал сохранить данные. Скачайте резервную копию в настройках.',true)}},120)}
+/* What is typed is saved after a short pause. Leaving the page or hiding the tab saves at once whatever is still waiting: first the texts, then the store. */
+const LATE=new Map();
+function later(key,ms,fn){const o=LATE.get(key);if(o)clearTimeout(o.t);const e={run(){clearTimeout(e.t);if(LATE.get(key)===e)LATE.delete(key);fn()}};e.t=setTimeout(e.run,ms);LATE.set(key,e)}
+function saveNow(){[...LATE].forEach(([k,e])=>{if(k!=='store')e.run()});const e=LATE.get('store');if(e)e.run()}
+function saveLocal(){if(S.mode!=='local'||S.demo)return;later('store',120,()=>{try{localStorage.setItem(LKEY,JSON.stringify(dump()))}catch(e){toast('Браузер не дал сохранить данные. Скачайте резервную копию в настройках.',true)}})}
 function dump(){const o={app:'kandle',v:2,exported:lts(new Date()),settings:S.settings};KINDS.forEach(k=>o[k]=[...S[k].values()]);return o}
 function adoptCloud(){KINDS.forEach(k=>S[k]=S.cloud[k]);S.settings=S.cloudSet?norm(S.cloudSet):DEF();bump()}
 function exitDemo(){if(!S.demo)return;S.demo=false;$('demo').hidden=true;if(S.mode==='cloud')adoptCloud();else loadLocal();bump()}
@@ -1750,7 +1753,7 @@ const noteS=(T,more)=>hasNote(T)?(more&&!isMob()?`${MODK==='⌘'?'⌘':'Ctrl'}+E
 function openTrade(id,via){if(!id)return openNewTrade();const t0=tradeById(id);if(t0)id=t0.id;if(!t0){toast('Сделка не найдена. Похоже, её уже удалили.',true);return}
  if(!via){const ids=tradeList().map(t=>t.id);TNAV.ids=ids.includes(id)?ids:[]}else TNAV.ids=TNAV.ids.filter(x=>{const t=tradeById(x);return t&&t.id===x});
  const ni=TNAV.ids.indexOf(id),nn=TNAV.ids.length;
- const T=clone(t0);let tm=0,dirty=false;const flush=()=>{clearTimeout(tm);if(dirty){dirty=false;savePos(T)}};const save=fast=>{dirty=true;clearTimeout(tm);if(fast)flush();else tm=setTimeout(flush,500)};
+ const T=clone(t0);let dirty=false;const flush=()=>{if(dirty){dirty=false;savePos(T)}};const save=fast=>{dirty=true;if(fast)flush();else later('card',500,flush)};
  const p=+T.pnl||0;const has=v=>v!=null&&v!=='';const gold=T.market==='gold',pn=T.parts?T.parts.length:0;const sus=[...new Set((T.parts||[T]).map(t=>shotURL(t.shotId)).filter(Boolean))];
  const near=nearTo(T).slice(0,8);
  const sub=`${T.side==='short'?'Шорт':'Лонг'}, ${(MK[T.market]||'').toLowerCase()}. Закрыта ${fdt(T.closedAt)}${pn?`, одной позицией из ${pn} ${plural(pn,'сделки','сделок','сделок')}`:''}`;
@@ -1856,8 +1859,7 @@ const rulesHTML=(k,date)=>`<div class="dsec"><h3>Чек‑лист правил$
 function dayJHTML(k,pre){const d=S.days.get(k)||{};const id=f=>`dj-${pre}-${f}`;
  return `<div class="dj" data-dk="${k}">${rulesHTML(k)}`
  +[['plan','План на день','Что торгую, от каких уровней, сколько готов потерять'],['review','Итоги дня','Что получилось, что нет и почему'],['lessons','Уроки','Что сделаю иначе завтра']].map(([f,l,ph])=>`<div class="dsec"><h3><label for="${id(f)}">${l}</label></h3><textarea class="in" id="${id(f)}" data-f="${f}" rows="3" placeholder="${ph}">${esc(d[f]||'')}</textarea></div>`).join('')+'</div>'}
-const jT={};
-document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const box=e.target.closest('.dj');if(!box)return;const k=box.dataset.dk;const v=e.target.value;clearTimeout(jT[k+f]);jT[k+f]=setTimeout(()=>{const d=clone(S.days.get(k)||{id:k});d[f]=v;put('days',d)},600)});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const box=e.target.closest('.dj');if(!box)return;const k=box.dataset.dk;const v=e.target.value;later('day/'+k+'/'+f,600,()=>{const d=clone(S.days.get(k)||{id:k});d[f]=v;put('days',d)})});
 document.addEventListener('click',e=>{const lb=e.target.closest('[data-lb]');if(lb)openLb(lb.dataset.lb)});
 function openDay(k,fromCal){const d=parseL(k);if(!d)return;if(!fromCal&&VIEW==='calendar'&&!isMob()){CAL.sel=k;CAL.y=d.getFullYear();CAL.m=d.getMonth();renderCalendar();return}
  openDrawer({title:cap(DOWL[dowi(d)])+', '+fdateL(d),sub:k===ymd(today())?'Сегодня. Всё сохраняется само':'Дневник дня. Всё сохраняется само',body:dayTopHTML(k)+dayJHTML(k,'d'),
@@ -2537,7 +2539,7 @@ function renderAll(){renderShell();
   rq2=requestAnimationFrame(()=>{if(VIEW==='overview'){drawEq();drawWeeks()}else if(VIEW==='analytics')drawAna()})}).observe(main);
  new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));
  matchMedia('(max-width:860px)').addEventListener('change',()=>schedule());
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();else schedule()});addEventListener('pagehide',saveNow);
  if(INCLAUDE)claude.use('downloads').then(d=>{DLNS=d||null}).catch(()=>{});
  initCloud();initAI();initDesktop();
 })();
