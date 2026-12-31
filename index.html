@@ -1103,7 +1103,8 @@ function logo(){const n=++LOGO_N;return `<svg viewBox="0 0 40 40" aria-hidden="t
 
 /* ================= store ================= */
 const KINDS=['trades','days','flows','snaps','reviews','shots'];
-const DEF=()=>({join:true,startCrypto:0,startGold:0,startAll:0,goals:{month:0,week:0,dayLoss:0,maxTrades:0},rules:[]});
+/* repFrom: the day the reports start counting from; trades closed earlier never get into a report */
+const DEF=()=>({join:true,repFrom:'2027-01-01',startCrypto:0,startGold:0,startAll:0,goals:{month:0,week:0,dayLoss:0,maxTrades:0},rules:[]});
 const norm=o=>{const d=DEF();o=o||{};return {...d,...o,goals:{...d.goals,...(o.goals||{})},rules:Array.isArray(o.rules)?o.rules.filter(r=>r&&r.id&&r.text):[]}};
 const S={mode:'local',demo:false,settings:DEF(),cloud:{},cloudSet:null,root:null,setDoc:null,assets:null,localDump:null};
 KINDS.forEach(k=>{S[k]=new Map();S.cloud[k]=new Map()});
@@ -1160,7 +1161,7 @@ let rq=0;const schedule=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame((
 function startDemo(){
  S.demo=true;KINDS.forEach(k=>S[k]=new Map());
  const R=['demo-r1','demo-r2','demo-r3','demo-r4'];
- S.settings=norm({startCrypto:8000,startGold:5000,goals:{month:1500,week:400,dayLoss:300,maxTrades:4},rules:[{id:R[0],text:'Стоп‑лосс в каждой сделке'},{id:R[1],text:'Не больше 4 сделок в день'},{id:R[2],text:'После двух убытков подряд — перерыв'},{id:R[3],text:'Не доливаю в убыток'}]});
+ S.settings=norm({repFrom:'',startCrypto:8000,startGold:5000,goals:{month:1500,week:400,dayLoss:300,maxTrades:4},rules:[{id:R[0],text:'Стоп‑лосс в каждой сделке'},{id:R[1],text:'Не больше 4 сделок в день'},{id:R[2],text:'После двух убытков подряд — перерыв'},{id:R[3],text:'Не доливаю в убыток'}]});
  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
  const syms=[['BTCUSDT',97000],['ETHUSDT',3600],['SOLUSDT',210],['XRPUSDT',2.3],['DOGEUSDT',.38]];
  const notesW=['Дождался ретеста и вошёл по плану, тейк по уровню.','Вход по тренду после отката, держал до цели.','Чистый пробой на объёме, стоп в безубыток после первой цели.'];
@@ -2080,7 +2081,11 @@ const tkey=t=>String(t.closedAt||t.openedAt||'').slice(0,16)+':'+pad(+t.cs||0);
 const dayKeys=ts=>[...new Set(ts.map(t=>ymd(tc(t))))].sort();
 const reports=()=>[...S.reviews.values()].filter(r=>r.kind==='report'&&r.num&&Array.isArray(r.mist)).sort((a,b)=>a.end===b.end?String(b.created).localeCompare(String(a.created)):a.end<b.end?1:-1);
 const tDays=n=>n+' '+plural(n,'торговый день','торговых дня','торговых дней');
-function repScope(rng=REP.rng){const all=allTrades(),rs=reports(),last=rs.length?rs[0].end:'';
+/* the start of the count: '' means from the first trade */
+const repFrom=()=>/^\d{4}-\d\d-\d\d$/.test(S.settings.repFrom||'')?S.settings.repFrom:'';
+const repFromL=()=>{const d=parseL(repFrom());return fdateL(d)+(d.getFullYear()<today().getFullYear()?' '+d.getFullYear():'')};
+const repAll=()=>{const f=repFrom(),a=allTrades();return f?a.filter(t=>ymd(tc(t))>=f):a};
+function repScope(rng=REP.rng){const all=repAll(),rs=reports(),last=rs.length?rs[0].end:'';
  if(rng==='all'||(rng==='next'&&!last))return all;if(rng==='next')return all.filter(t=>tkey(t)>last);
  const ks=new Set(dayKeys(all).slice(-RN));return all.filter(t=>ks.has(ymd(tc(t))))}
 const repRange=ts=>{const k=dayKeys(ts);return k.length?(k.length>1?frange(parseL(k[0]),parseL(k[k.length-1])):fdate(parseL(k[0]))):''};
@@ -2181,7 +2186,7 @@ async function runReport(old){if(REP.busy)return;const prevOf=e=>reports().find(
 /* ---------- the strip with progress: on the overview and on top of the reports page */
 function repStrip(page){const last=reports()[0],ts=repScope('next'),n=dayKeys(ts).length,ready=n>=RN,can=aiReady();
  const dots=`<div class="r10" role="img" aria-label="${esc(`Прошло ${tDays(Math.min(n,RN))} из ${RN}`)}">${Array.from({length:RN},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</div>`;
- const txt=REP.busy?`<span id="${page?'repStep':'repStepO'}">${RSTEP[REP.step]}…</span> Обычно это 1–2 минуты`:!allTrades().length?'Появится, когда в дневнике будут сделки':ready?`Пора: ${tDays(n)}, ${repRange(ts)}, ${nTr(ts.length)}`:n?`${tDays(n)} из ${RN}, до отчёта ещё ${RN-n}`:`Новый отрезок начнётся со следующей сделки`;
+ const txt=REP.busy?`<span id="${page?'repStep':'repStepO'}">${RSTEP[REP.step]}…</span> Обычно это 1–2 минуты`:!repAll().length&&!last?(!repFrom()?'Появится, когда в дневнике будут сделки':repFrom()>ymd(today())?`Отсчёт начнётся ${repFromL()}: это будет первый день из ${RN}`:`Отсчёт идёт с ${repFromL()}. Первый день со сделкой станет первым из ${RN}`):ready?`Пора: ${tDays(n)}, ${repRange(ts)}, ${nTr(ts.length)}`:n?`${tDays(n)} из ${RN}, до отчёта ещё ${RN-n}`:`Новый отрезок начнётся со следующей сделки`;
  const go_=REP.busy?`<button class="btn" type="button" data-rep="stop">${I('x',16,2)}Остановить</button>`:ready?`<button class="btn pri" type="button" data-rep="run"${can?'':' disabled'}>${I('spark',17,2)}Сделать отчёт</button>`:'';
  const open=!page&&last?`<button class="btn${ready||REP.busy?' ghost':''}" type="button" data-rep="open">Последний отчёт</button>`:!page&&!ready&&!REP.busy?`<button class="btn" type="button" data-rep="open">Открыть отчёты</button>`:'';
  return `<div class="rst${ready&&!REP.busy?' ready':''}"><span class="aiic">${I('spark',20)}</span><div class="rt"><h2>Отчёт за ${RN} торговых дней</h2><div class="sub" role="status">${txt}</div></div>${dots}<div class="row-b">${open}${go_}</div></div>`}
@@ -2212,9 +2217,9 @@ function repHTML(r){const n=r.num,f=repFace(r),all=reports(),pv=all.find(x=>x.en
  const two=[cmp,prev,good].filter(Boolean);if(two.length%2)two[two.length-1]=two[two.length-1].replace('pn c6','pn c12');
  return `<div class="ag">${head}${mist}<div class="c5 stk">${facts}${what}</div>${two.join('')}${adv&&!rul?adv.replace('pn c7','pn c12'):adv}${rul&&!adv?rul.replace('pn c5','pn c12'):rul}${ask}</div>`}
 function renderReports(){const all=reports(),ts=repScope(),n=dayKeys(ts).length,no=ts.filter(t=>!hasNote(t)).length,ready=dayKeys(repScope('next')).length>=RN,cur=all.find(r=>r.id===REP.sel)||all[0];
- const opt=[['next',all.length?'<span>С прошлого<span class="lw"> отчёта</span></span>':'С первой сделки'],['last',`<span><span class="lw">Последние </span>${RN} дней</span>`]];if(all.length)opt.push(['all','Всё время']);
+ const opt=[['next',all.length?'<span>С прошлого<span class="lw"> отчёта</span></span>':repFrom()?'С '+repFromL():'С первой сделки'],['last',`<span><span class="lw">Последние </span>${RN} дней</span>`]];if(all.length)opt.push(['all',repFrom()?'С '+repFromL():'Всё время']);
  const why=aiReady()||REP.err?'':repWhy();const run=!REP.busy&&(REP.rng!=='next'||!ready);
- const top=`<div class="pn reps">${repStrip(true)}<div class="rsc"><div class="seg sm" id="repRng" role="group" aria-label="За какой отрезок">${opt.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${REP.rng===v}"${REP.busy?' disabled':''}>${l}</button>`).join('')}</div><span class="sub">${ts.length?`${repRange(ts)}, ${tDays(n)}, ${nTr(ts.length)}`:all.length?'Новых сделок пока нет':'Сделок пока нет'}</span>${run&&ts.length>=3?`<button class="btn sm" type="button" data-rep="run"${aiReady()?'':' disabled'}>${REP.rng==='next'?'Сделать сейчас':'Сделать за этот отрезок'}</button>`:''}</div>
+ const top=`<div class="pn reps">${repStrip(true)}${repAll().length?`<div class="rsc"><div class="seg sm" id="repRng" role="group" aria-label="За какой отрезок">${opt.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${REP.rng===v}"${REP.busy?' disabled':''}>${l}</button>`).join('')}</div><span class="sub">${ts.length?`${repRange(ts)}, ${tDays(n)}, ${nTr(ts.length)}`:all.length?'Новых сделок пока нет':'Сделок пока нет'}</span>${run&&ts.length>=3?`<button class="btn sm" type="button" data-rep="run"${aiReady()?'':' disabled'}>${REP.rng==='next'?'Сделать сейчас':'Сделать за этот отрезок'}</button>`:''}</div>`:''}
  ${why?`<div class="alert w">${I('alert',18)}<span>${esc(why)}</span></div>`:''}${REP.err?`<div class="alert nn" role="alert">${I('alert',18)}<span>${esc(REP.err)}</span>${aiReady()?'<button class="btn sm" type="button" data-rep="again">Попробовать ещё раз</button>':''}</div>`:''}${no&&!REP.busy?`<div class="alert w nn">${NB}<span>Без заметки ${no} из ${nTr(ts.length)}. Отчёт строится на заметках: начните с самых крупных сделок.</span><button class="btn sm" type="button" data-fill="rep">Заполнить</button></div>`:''}</div>`;
  const body=cur?repHTML(cur):`<div class="pn"><div class="empty">${I('spark',28,1.6)}<b>Здесь будет ваш отчёт</b><span class="sub">Claude прочитает заметки, итоги дней и правила, найдёт сделки, которые вы сами назвали ошибками, и покажет, сколько можно было не потерять, каким был бы баланс по вашим правилам и что поменять дальше.</span></div></div>`;
  const h=top+body;if(REP.sig===h)return;REP.sig=h;const op=qa('.mrow',$('repB')).map(d=>d.open);$('repB').innerHTML=h;qa('.mrow',$('repB')).forEach((d,i)=>{if(op[i]&&REP.shown===(cur&&cur.id))d.open=true});REP.shown=cur&&cur.id}
